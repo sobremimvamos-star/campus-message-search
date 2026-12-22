@@ -22,7 +22,7 @@ APP_NAME = "校园消息检索"
 APP_SLUG = "campus-notice"
 APP_VERSION = "0.3.0"
 # 公开分发默认仓库（用户仍可在设置页覆盖或设环境变量 GITHUB_REPO）
-DEFAULT_GITHUB_REPO = "yx19820581015-max/campus-message-search"
+DEFAULT_GITHUB_REPO = "sobremimvamos-star/campus-message-search"
 
 
 # ======================================================================
