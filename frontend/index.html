@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>校园消息检索</title>
+  <script>
+    /*
+     * 在首帧之前定好主题，避免"先白后黑"的闪烁。
+     * 这段必须内联在 <head>，不能放进 main.js —— 模块脚本是延迟执行的。
+     */
+    ;(function () {
+      try {
+        var saved = localStorage.getItem('theme') || 'auto'
+        var dark =
+          saved === 'dark' ||
+          (saved === 'auto' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {
+        /* localStorage 不可用时按浅色渲染，不影响使用 */
+      }
+    })()
+  </script>
+</head>
+<body class="h-full bg-canvas text-ink">
+  <div id="app" class="h-full"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

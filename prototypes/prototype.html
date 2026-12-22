@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园消息检索 · 界面原型</title>
+<style>
+/* ============ 主题变量 ============ */
+html[data-theme="light"],html:not([data-theme]){
+  --bg:#f5f5f7; --surface:#fff; --surface2:#fafafb; --surface3:#f0f0f3;
+  --text:#17171c; --text2:#55555f; --text3:#8a8a94;
+  --border:#e6e6ec; --border2:#d8d8e0;
+  --accent:#5b5bd6; --accentSoft:#eeeefc; --accentText:#4a4ac4;
+  --red:#dc3d43; --redSoft:#fdecec;
+  --amber:#c47d0a; --amberSoft:#fdf4e3;
+  --green:#227a4a; --greenSoft:#e8f5ee;
+  --blue:#2467b5; --blueSoft:#e8f1fb;
+  --violet:#6b46c1; --violetSoft:#f0eafc;
+  --teal:#0f7a75; --tealSoft:#e5f5f4;
+  --slate:#5a5a68; --slateSoft:#eeeef2;
+  --shadow:0 1px 2px rgba(16,16,24,.05),0 4px 14px rgba(16,16,24,.05);
+  --shadowLg:0 8px 32px rgba(16,16,24,.14);
+}
+html[data-theme="dark"]{
+  --bg:#111115; --surface:#1a1a20; --surface2:#202027; --surface3:#282830;
+  --text:#ececf1; --text2:#a6a6b2; --text3:#71717d;
+  --border:#2a2a33; --border2:#3a3a45;
+  --accent:#8080f0; --accentSoft:#25254a; --accentText:#9a9af5;
+  --red:#f2686d; --redSoft:#3a1f22;
+  --amber:#e0a63a; --amberSoft:#3a2e17;
+  --green:#4fb478; --greenSoft:#17301f;
+  --blue:#5a9ee0; --blueSoft:#16283c;
+  --violet:#a98af0; --violetSoft:#251d3d;
+  --teal:#4fb5ae; --tealSoft:#12302f;
+  --slate:#9a9aab; --slateSoft:#26262f;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+  --shadowLg:0 8px 32px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;height:100vh;overflow:hidden;
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg);color:var(--text);
+  font-size:14px;line-height:1.55;
+  transition:background .2s,color .2s;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input{font:inherit;color:inherit}
+
+/* ============ 顶部控制条 ============ */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:10px 18px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+}
+.brand{font-weight:600;font-size:14px;letter-spacing:.2px}
+.brand .sub{color:var(--text3);font-weight:400;font-size:12px;margin-left:6px}
+.spacer{flex:1}
+.seg{display:flex;background:var(--surface3);border-radius:8px;padding:3px;gap:2px}
+.seg button{
+  padding:5px 11px;border-radius:6px;font-size:12.5px;color:var(--text2);
+  transition:background .15s,color .15s;white-space:nowrap;
+}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.note{
+  padding:7px 18px;font-size:12px;color:var(--text3);
+  background:var(--surface2);border-bottom:1px solid var(--border);
+}
+.note b{color:var(--amber);font-weight:600}
+
+/* ============ 通用 ============ */
+.cat{
+  display:inline-flex;align-items:center;padding:1px 7px;border-radius:5px;
+  font-size:11.5px;font-weight:600;letter-spacing:.2px;white-space:nowrap;
+}
+.cat-教务{background:var(--blueSoft);color:var(--blue)}
+.cat-科研{background:var(--violetSoft);color:var(--violet)}
+.cat-行政{background:var(--slateSoft);color:var(--slate)}
+.cat-学工{background:var(--tealSoft);color:var(--teal)}
+.cat-校园{background:var(--greenSoft);color:var(--green)}
+.cat-奖学金{background:var(--amberSoft);color:var(--amber)}
+.cat-竞赛{background:var(--redSoft);color:var(--red)}
+
+.badge{
+  display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:5px;
+  font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.badge.urgent{background:var(--redSoft);color:var(--red)}
+.badge.soon{background:var(--amberSoft);color:var(--amber)}
+.badge.later{background:var(--surface3);color:var(--text3)}
+.ai{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;
+  color:var(--accentText);background:var(--accentSoft);
+  padding:1px 6px;border-radius:5px;font-weight:600;
+}
+.meta{color:var(--text3);font-size:12px}
+.attach{color:var(--text3);font-size:11px}
+.unread-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+
+/* ============ 布局 A：工作台 ============ */
+#app{flex:1;min-height:0;overflow:hidden}
+.layout-a{display:grid;grid-template-columns:216px 1fr;height:100%}
+.side{
+  background:var(--surface);border-right:1px solid var(--border);
+  padding:14px 10px;overflow-y:auto;
+}
+.side-group{margin-bottom:18px}
+.side-title{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.6px;padding:0 8px 6px;text-transform:uppercase}
+.side-item{
+  display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;
+  font-size:13px;color:var(--text2);cursor:pointer;transition:background .12s;
+}
+.side-item:hover{background:var(--surface3)}
+.side-item.on{background:var(--accentSoft);color:var(--accentText);font-weight:600}
+.side-item .n{margin-left:auto;font-size:11.5px;color:var(--text3);font-variant-numeric:tabular-nums}
+.side-item.on .n{color:var(--accentText)}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+
+.main{overflow-y:auto;display:flex;flex-direction:column}
+.toolbar{
+  position:sticky;top:0;z-index:20;background:var(--bg);
+  display:flex;align-items:center;gap:10px;padding:14px 22px 10px;flex-wrap:wrap;
+}
+.search{
+  flex:1;min-width:200px;max-width:420px;
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  padding:7px 12px;
+}
+.search input{flex:1;background:none;border:none;outline:none;font-size:13px}
+.search input::placeholder{color:var(--text3)}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:3px}
+.tabs button{padding:5px 12px;border-radius:7px;font-size:12.5px;color:var(--text2)}
+.tabs button.on{background:var(--accentSoft);color:var(--accentText);font-weight:600}
+
+.list{padding:0 22px 28px;display:flex;flex-direction:column;gap:1px}
+.card{
+  display:grid;grid-template-columns:52px 1fr;gap:14px;
+  background:var(--surface);border:1px solid var(--border);
+  padding:13px 16px;cursor:pointer;
+  transition:border-color .14s,box-shadow .14s,transform .14s;
+}
+.card:first-child{border-radius:11px 11px 0 0}
+.card:last-child{border-radius:0 0 11px 11px}
+.card:only-child{border-radius:11px}
+.card+.card{border-top:none}
+.card:hover{border-color:var(--border2);box-shadow:var(--shadow);position:relative;z-index:2}
+.card.read{opacity:.62}
+.card-left{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:2px}
+.card-body{min-width:0}
+.card-title{
+  font-size:14px;font-weight:600;line-height:1.45;margin-bottom:5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.card-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:var(--text3)}
+.card-ai{
+  margin-top:7px;padding-top:7px;border-top:1px dashed var(--border);
+  font-size:12.5px;color:var(--text2);display:flex;gap:7px;align-items:flex-start;
+}
+.card-ai .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ============ 布局 B：卡片流 ============ */
+.layout-b{height:100%;overflow-y:auto;padding:0 0 40px}
+.hero{padding:30px 28px 22px;background:var(--surface);border-bottom:1px solid var(--border)}
+.hero h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin-bottom:5px}
+.hero p{color:var(--text3);font-size:13px}
+.stats{display:flex;gap:28px;margin-top:20px;flex-wrap:wrap}
+.stat b{display:block;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat span{font-size:12px;color:var(--text3)}
+.stat.hot b{color:var(--red)}
+.stat.warm b{color:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;padding:22px 28px}
+.gcard{
+  background:var(--surface);border:1px solid var(--border);border-radius:13px;
+  overflow:hidden;cursor:pointer;box-shadow:var(--shadow);
+  transition:transform .16s,box-shadow .16s;display:flex;flex-direction:column;
+}
+.gcard:hover{transform:translateY(-3px);box-shadow:var(--shadowLg)}
+.gcard-top{height:5px}
+.gcard-body{padding:16px 17px;flex:1;display:flex;flex-direction:column;gap:9px}
+.gcard h3{font-size:15px;font-weight:650;line-height:1.42}
+.gcard .sum{font-size:12.5px;color:var(--text2);flex:1}
+.gcard .foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text3)}
+
+/* ============ 布局 C：邮件三栏 ============ */
+.layout-c{display:grid;grid-template-columns:172px 320px 1fr;height:100%}
+.mail-folders{background:var(--surface2);border-right:1px solid var(--border);padding:14px 9px;overflow-y:auto}
+.mail-list{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto}
+.mail-item{
+  padding:12px 15px;border-bottom:1px solid var(--border);cursor:pointer;
+  display:flex;gap:9px;transition:background .12s;
+}
+.mail-item:hover{background:var(--surface2)}
+.mail-item.on{background:var(--accentSoft)}
+.mail-item.read{opacity:.6}
+.mail-item-body{min-width:0;flex:1}
+.mail-item h4{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mail-item .sub{font-size:11.5px;color:var(--text3);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.mail-preview{padding:26px 30px;overflow-y:auto;background:var(--surface)}
+.mail-preview h2{font-size:19px;font-weight:700;line-height:1.42;margin-bottom:12px}
+.mail-preview .pmeta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+  padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:18px;font-size:12.5px;color:var(--text3)}
+.mail-preview .body{font-size:14px;line-height:1.85;color:var(--text2);max-width:680px}
+.mail-preview .body p{margin-bottom:13px}
+.ai-box{
+  background:var(--accentSoft);border-radius:10px;padding:13px 15px;margin-bottom:20px;
+  border-left:3px solid var(--accent);max-width:680px;
+}
+.ai-box .lbl{font-size:11px;font-weight:700;color:var(--accentText);letter-spacing:.5px;margin-bottom:5px}
+.ai-box .txt{font-size:13px;color:var(--text);line-height:1.6}
+.empty{padding:60px 30px;text-align:center;color:var(--text3);font-size:13px}
+
+/* ============ 布局 D：登录引导 ============ */
+.layout-d{
+  height:100%;display:flex;align-items:center;justify-content:center;
+  padding:30px;background:var(--bg);
+}
+.login-card{
+  width:100%;max-width:430px;background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:38px 34px;text-align:center;box-shadow:var(--shadow);
+}
+.login-card .icon{font-size:42px;margin-bottom:14px}
+.login-card h2{font-size:19px;font-weight:700;margin-bottom:10px}
+.login-card .desc{font-size:13.5px;color:var(--text2);line-height:1.75;margin-bottom:24px}
+.btn-primary{
+  display:block;width:100%;padding:12px;border-radius:10px;
+  background:var(--accent);color:#fff;font-size:14px;font-weight:600;
+  transition:opacity .15s;
+}
+.btn-primary:hover{opacity:.88}
+.login-card .divider{display:flex;align-items:center;gap:12px;margin:22px 0;color:var(--text3);font-size:12px}
+.login-card .divider::before,.login-card .divider::after{content:"";flex:1;height:1px;background:var(--border)}
+.btn-ghost{
+  display:block;width:100%;padding:11px;border-radius:10px;
+  border:1px solid var(--border2);font-size:13.5px;color:var(--text2);
+  transition:background .15s;
+}
+.btn-ghost:hover{background:var(--surface2)}
+.login-card .foot{margin-top:22px;padding-top:18px;border-top:1px solid var(--border);
+  font-size:12px;color:var(--text3);line-height:1.7}
+.steps{text-align:left;background:var(--surface2);border-radius:10px;padding:14px 16px;margin-bottom:22px}
+.steps li{font-size:13px;color:var(--text2);margin-left:16px;margin-bottom:5px}
+.steps li:last-child{margin-bottom:0}
+.waitbar{height:5px;background:var(--surface3);border-radius:3px;overflow:hidden;margin:20px 0 8px}
+.waitbar i{display:block;height:100%;width:38%;background:var(--accent);border-radius:3px}
+
+/* ============ 详情抽屉 ============ */
+.drawer-mask{
+  position:fixed;inset:0;background:rgba(10,10,16,.42);z-index:200;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.drawer-mask.on{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:min(620px,92vw);z-index:201;
+  background:var(--surface);border-left:1px solid var(--border);
+  transform:translateX(100%);transition:transform .24s cubic-bezier(.32,.72,.35,1);
+  display:flex;flex-direction:column;box-shadow:var(--shadowLg);
+}
+.drawer.on{transform:translateX(0)}
+.drawer-head{
+  padding:18px 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-start;gap:12px;
+}
+.drawer-head h2{font-size:17px;font-weight:700;line-height:1.45;flex:1}
+.drawer-close{font-size:20px;color:var(--text3);line-height:1;padding:2px 6px;border-radius:6px}
+.drawer-close:hover{background:var(--surface3);color:var(--text)}
+.drawer-body{padding:20px 22px 40px;overflow-y:auto;flex:1}
+.drawer-body .pmeta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+  padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:18px;font-size:12.5px;color:var(--text3)}
+.drawer-body .txt{font-size:14px;line-height:1.85;color:var(--text2);max-width:640px}
+.drawer-body .txt p{margin-bottom:13px}
+</style>
+</head>
+<body data-style="a">
+
+<div class="topbar">
+  <div class="brand">校园消息检索<span class="sub">界面原型</span></div>
+  <div class="spacer"></div>
+  <div class="seg" id="styleSeg">
+    <button data-style="a" class="on">A 工作台</button>
+    <button data-style="b">B 卡片流</button>
+    <button data-style="c">C 邮件三栏</button>
+    <button data-style="d">D 登录引导</button>
+  </div>
+  <div class="seg" id="themeSeg">
+    <button data-theme="auto" class="on">🖥️ 跟随系统</button>
+    <button data-theme="light">☀️ 浅色</button>
+    <button data-theme="dark">🌙 深色</button>
+  </div>
+</div>
+<div class="note">
+  数据来源：2026-10-01 从深技大公文通真实抓取的 20 条通知。
+  <b>标题 / 发布单位 / 日期 / 栏目为真实数据</b>；AI 摘要与截止时间为<b>示意内容</b>（模型尚未接入）。
+</div>
+
+<div id="app"></div>
+
+<div class="drawer-mask" id="mask"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2 id="dTitle"></h2>
+    <button class="drawer-close" id="dClose">✕</button>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</div>
+
+<script>
+/* ==================== 数据 ==================== */
+/* 前 5 个字段为真实抓取数据；ai / deadline / summary 为示意 */
+const RAW = [
+["关于对“十五五”国家重点研发计划“智慧水网”重点专项2026项目申报指南征求意见的通知","info/1019/52416.htm","科研","科研与校企合作部","2026-09-30",0],
+["关于对“十五五”国家重点研发计划“创新药品与医疗器械监管科学”重点专项2026项目申报指南征求意见的通知","info/1019/52415.htm","科研","科研与校企合作部","2026-09-30",0],
+["关于近期国家自然科学基金项目申报信息汇总的温馨提示（9月30日有更新）","info/1019/47005.htm","科研","科研与校企合作部","2026-09-30",0],
+["关于选派对口帮扶连平、陆河干部的通知","info/1020/52414.htm","行政","党委组织部（党委统战部）","2026-09-30",1],
+["健康与环境工程学院2025-2026学年度本科生国家奖学金拟推荐人选公示","info/1021/52413.htm","学工","健康与环境工程学院","2026-09-30",0],
+["2026届第二次研究生学位工作温馨提示（1）：关于学位论文送审及评阅","info/1018/52411.htm","教务","研究生院","2026-09-30",1],
+["关于征集第十一届高校廉洁教育系列活动作品的通知","info/1020/52215.htm","行政","纪检监察室","2026-09-30",1],
+["关于报名参加2027寒假西澳大学批判性思维与学术技能训练访学项目的通知","info/1021/52410.htm","学工","国际合作与交流部（港澳台工作办公室）","2026-09-30",1],
+["关于2026年下半年教师参加国际学术会议资助的通知","info/1020/52406.htm","行政","人力资源部","2026-09-30",1],
+["集成电路与光电芯片学院2025-2026学年度本科生国家奖学金拟推荐人选公示","info/1021/52409.htm","学工","集成电路与光电芯片学院","2026-09-30",0],
+["工程物理学院2025-2026学年度本科生国家奖学金初评结果公示","info/1021/52399.htm","学工","工程物理学院","2026-09-30",0],
+["2026年10月主题党日工作提示","info/1020/52408.htm","行政","党委组织部（党委统战部）","2026-09-30",0],
+["关于领军教授聘期考核的通知（202609批次）","info/1020/52407.htm","行政","人力资源部","2026-09-30",1],
+["2026年10月基层党建工作重点任务指引","info/1020/52405.htm","行政","党委组织部（党委统战部）","2026-09-30",0],
+["新材料与新能源学院2025-2026学年度本科生国家奖学金初评结果公示","info/1021/52404.htm","学工","新材料与新能源学院","2026-09-30",0],
+["关于防范假期诈骗的提醒","info/1022/52403.htm","校园","安全保卫中心","2026-09-30",0],
+["喜报：2026年全国定向锦标赛我校定向越野队斩获佳绩","info/1022/52402.htm","校园","体育与艺术学院","2026-09-30",0],
+["转发深圳市人力资源和社会保障局关于开展2026年“鹏城卓越工程师”评选推荐工作的通知","info/1020/52401.htm","行政","人力资源部","2026-09-30",1],
+["关于组织遴选2026年广东高校共青团主题团课说课比赛项目的通知","info/1021/52400.htm","学工","校团委","2026-09-30",1],
+["关于公布2025-2026学年第二学期本科生学业预警结果的通知","info/1018/52398.htm","教务","教务部","2026-09-30",1]
+];
+/* 示意 AI 结果：[AI分类, 截止日期, 摘要, 未读] */
+const AI = [
+["科研",null,"征集“十五五”智慧水网重点专项2026年度项目申报指南意见，面向校内科研人员。",1],
+["科研",null,"征集“创新药品与医疗器械监管科学”重点专项申报指南意见。",1],
+["科研",null,"汇总国家自然科学基金近期申报信息，9月30日有更新。",0],
+["行政",null,"选派干部对口帮扶连平、陆河，需符合条件者报名。",1],
+["奖学金","2026-10-05","健康与环境工程学院国家奖学金拟推荐人选公示，公示期内可反馈。",1],
+["教务",null,"2026届研究生学位论文送审及评阅工作安排提示。",1],
+["活动","2026-10-20","征集高校廉洁教育系列活动作品，面向全校师生。",1],
+["教务","2026-10-15","2027寒假西澳大学访学项目报名，含批判性思维与学术技能训练。",1],
+["行政",null,"2026年下半年教师参加国际学术会议资助申请。",0],
+["奖学金",null,"集成电路与光电芯片学院国家奖学金拟推荐人选公示。",1],
+["奖学金",null,"工程物理学院国家奖学金初评结果公示。",0],
+["行政",null,"2026年10月主题党日活动安排提示。",0],
+["行政",null,"领军教授聘期考核通知（202609批次）。",1],
+["行政",null,"2026年10月基层党建工作重点任务指引。",0],
+["奖学金",null,"新材料与新能源学院国家奖学金初评结果公示。",1],
+["行政",null,"假期防诈骗提醒，注意人身财产安全。",1],
+["活动",null,"我校定向越野队在全国定向锦标赛中取得优异成绩。",0],
+["行政","2026-10-12","转发“鹏城卓越工程师”评选推荐工作通知。",1],
+["竞赛","2026-10-12","遴选广东高校共青团主题团课说课比赛项目。",1],
+["教务","2026-10-10","公布本科生学业预警结果，请相关同学关注。",1]
+];
+const CATS = ["教务","科研","行政","学工","校园","奖学金","竞赛"];
+const TODAY = new Date("2026-10-01");
+
+const NOTICES = RAW.map((r,i)=>({
+  title:r[0], url:r[1], siteCat:r[2], dept:r[3], date:r[4], attach:!!r[5],
+  cat:AI[i][0], deadline:AI[i][1], summary:AI[i][2], unread:!!AI[i][3],
+  id:i
+}));
+
+/* ==================== 工具 ==================== */
+function daysLeft(d){
+  if(!d) return null;
+  return Math.round((new Date(d)-TODAY)/86400000);
+}
+function urgency(n){
+  if(n===null) return "";
+  if(n<=3) return `<span class="badge urgent">${n<=0?"今天截止":`还有 ${n} 天`}</span>`;
+  if(n<=7) return `<span class="badge soon">还有 ${n} 天</span>`;
+  return `<span class="badge later">还有 ${n} 天</span>`;
+}
+function catTag(c){return `<span class="cat cat-${c}">${c}</span>`;}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+
+const CAT_COLOR = {
+  "教务":"var(--blue)","科研":"var(--violet)","行政":"var(--slate)",
+  "学工":"var(--teal)","校园":"var(--green)","奖学金":"var(--amber)","竞赛":"var(--red)"
+};
+
+/* ==================== 状态 ==================== */
+let style="a", filter="all", query="";
+let current=null;
+
+/* ==================== 渲染：A 工作台 ==================== */
+function renderA(){
+  const cnt = c => NOTICES.filter(n=>n.cat===c).length;
+  const unread = NOTICES.filter(n=>n.unread).length;
+  const soon = NOTICES.filter(n=>{const d=daysLeft(n.deadline);return d!==null&&d<=7;}).length;
+
+  return `
+  <div class="layout-a">
+    <aside class="side">
+      <div class="side-group">
+        <div class="side-title">收件箱</div>
+        <div class="side-item on">📥 全部<span class="n">${NOTICES.length}</span></div>
+        <div class="side-item">🔵 未读<span class="n">${unread}</span></div>
+        <div class="side-item">⭐ 收藏<span class="n">3</span></div>
+        <div class="side-item">⏰ 即将截止<span class="n">${soon}</span></div>
+      </div>
+      <div class="side-group">
+        <div class="side-title">分类</div>
+        ${CATS.map(c=>`<div class="side-item">${catTag(c)}<span class="n">${cnt(c)}</span></div>`).join("")}
+      </div>
+      <div class="side-group">
+        <div class="side-title">信息源</div>
+        <div class="side-item"><span class="dot" style="background:var(--green)"></span>公文通<span class="n">正常</span></div>
+      </div>
+    </aside>
+    <div class="main">
+      <div class="toolbar">
+        <label class="search">🔍<input id="q" placeholder="搜索通知标题、发布单位…" value="${esc(query)}"></label>
+        <div class="tabs" id="tabs">
+          ${[["all","全部"],["unread","未读"],["soon","即将截止"]].map(([k,l])=>
+            `<button data-f="${k}" class="${filter===k?"on":""}">${l}</button>`).join("")}
+        </div>
+      </div>
+      <div class="list">${listA()}</div>
+    </div>
+  </div>`;
+}
+function listA(){
+  const arr = visible();
+  if(!arr.length) return `<div class="empty">没有匹配的通知</div>`;
+  return arr.map(n=>`
+    <div class="card ${n.unread?"":"read"}" data-id="${n.id}">
+      <div class="card-left">
+        ${n.unread?'<span class="unread-dot"></span>':""}
+        ${urgency(daysLeft(n.deadline))}
+      </div>
+      <div class="card-body">
+        <div class="card-title">${esc(n.title)}</div>
+        <div class="card-meta">
+          ${catTag(n.cat)}
+          <span>${esc(n.dept)}</span>
+          <span>·</span>
+          <span>${n.date}</span>
+          ${n.attach?'<span class="attach">📎 附件</span>':""}
+        </div>
+        <div class="card-ai"><span class="ai">AI</span><span class="txt">${esc(n.summary)}</span></div>
+      </div>
+    </div>`).join("");
+}
+
+/* ==================== 渲染：B 卡片流 ==================== */
+function renderB(){
+  const unread = NOTICES.filter(n=>n.unread).length;
+  const soon = NOTICES.filter(n=>{const d=daysLeft(n.deadline);return d!==null&&d<=7;}).length;
+  const arr = visible();
+  return `
+  <div class="layout-b">
+    <div class="hero">
+      <h1>校园消息检索</h1>
+      <p>已聚合 深圳技术大学公文通 · 最后同步 3 分钟前</p>
+      <div class="stats">
+        <div class="stat"><b>${NOTICES.length}</b><span>本次抓取</span></div>
+        <div class="stat hot"><b>${unread}</b><span>未读</span></div>
+        <div class="stat warm"><b>${soon}</b><span>7 天内截止</span></div>
+        <div class="stat"><b>15,209</b><span>累计收录</span></div>
+      </div>
+    </div>
+    <div class="grid">
+      ${arr.length?arr.map(n=>`
+        <div class="gcard" data-id="${n.id}">
+          <div class="gcard-top" style="background:${CAT_COLOR[n.cat]}"></div>
+          <div class="gcard-body">
+            <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+              ${catTag(n.cat)} ${urgency(daysLeft(n.deadline))}
+            </div>
+            <h3>${esc(n.title)}</h3>
+            <div class="sum">${esc(n.summary)}</div>
+            <div class="foot"><span>${esc(n.dept)}</span><span>·</span><span>${n.date}</span>
+              ${n.attach?'<span>· 📎</span>':""}</div>
+          </div>
+        </div>`).join(""):'<div class="empty">没有匹配的通知</div>'}
+    </div>
+  </div>`;
+}
+
+/* ==================== 渲染：C 邮件三栏 ==================== */
+function renderC(){
+  const arr = visible();
+  const cur = arr.find(n=>n.id===current) || arr[0];
+  return `
+  <div class="layout-c">
+    <div class="mail-folders">
+      <div class="side-title">收件箱</div>
+      <div class="side-item on">📥 全部<span class="n">${NOTICES.length}</span></div>
+      <div class="side-item">🔵 未读<span class="n">${NOTICES.filter(n=>n.unread).length}</span></div>
+      <div class="side-item">⭐ 收藏<span class="n">3</span></div>
+      <div class="side-group" style="margin-top:18px">
+        <div class="side-title">分类</div>
+        ${CATS.map(c=>`<div class="side-item"><span class="dot" style="background:${CAT_COLOR[c]}"></span>${c}
+          <span class="n">${NOTICES.filter(n=>n.cat===c).length}</span></div>`).join("")}
+      </div>
+    </div>
+    <div class="mail-list">
+      ${arr.length?arr.map(n=>`
+        <div class="mail-item ${n.unread?"":"read"} ${cur&&cur.id===n.id?"on":""}" data-id="${n.id}">
+          <div class="mail-item-body">
+            <h4>${esc(n.title)}</h4>
+            <div class="sub">${catTag(n.cat)}<span>${esc(n.dept)}</span></div>
+            <div class="sub" style="margin-top:4px">${n.date} ${urgency(daysLeft(n.deadline))}</div>
+          </div>
+        </div>`).join(""):'<div class="empty">没有匹配的通知</div>'}
+    </div>
+    <div class="mail-preview">
+      ${cur?`
+        <h2>${esc(cur.title)}</h2>
+        <div class="pmeta">${catTag(cur.cat)}<span>${esc(cur.dept)}</span><span>${cur.date}</span>
+          ${cur.attach?"<span>📎 有附件</span>":""}</div>
+        <div class="ai-box">
+          <div class="lbl">AI 摘要（示意）</div>
+          <div class="txt">${esc(cur.summary)}</div>
+        </div>
+        <div class="body">
+          <p>各单位：</p>
+          <p>现将有关事项通知如下，请遵照执行。具体安排详见附件，如有疑问请联系${esc(cur.dept)}。</p>
+          <p><em style="color:var(--text3)">（正文示例。实际开发中此处显示从详情页 div.v_news_content 提取的真实全文。）</em></p>
+        </div>`:'<div class="empty">选择左侧一条通知查看</div>'}
+    </div>
+  </div>`;
+}
+
+/* ==================== 渲染：D 登录引导 ==================== */
+function renderD(){
+  return `
+  <div class="layout-d">
+    <div class="login-card">
+      <div class="icon">🎓</div>
+      <h2>需要登录校园统一身份认证</h2>
+      <p class="desc">深圳技术大学公文通需要登录后才能访问。<br>
+        登录一次，本次使用期间将自动同步，无需重复登录。</p>
+      <ol class="steps">
+        <li>点击下方按钮，将打开一个浏览器窗口</li>
+        <li>在窗口中输入学号，获取并输入验证码</li>
+        <li>登录成功后窗口自动最小化，开始同步</li>
+      </ol>
+      <button class="btn-primary">打开登录窗口</button>
+      <div class="divider">或</div>
+      <button class="btn-ghost">📋 手动粘贴导入通知内容</button>
+      <div class="foot">
+        已缓存 1,247 条通知，登录前也可正常查看<br>
+        <span style="opacity:.7">凭证仅在学校官方页面输入，本程序不会接触</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ==================== 过滤与渲染 ==================== */
+function visible(){
+  return NOTICES.filter(n=>{
+    if(filter==="unread" && !n.unread) return false;
+    if(filter==="soon"){const d=daysLeft(n.deadline);if(d===null||d>7) return false;}
+    if(query){
+      const q=query.toLowerCase();
+      if(!(n.title.toLowerCase().includes(q)||n.dept.toLowerCase().includes(q)
+           ||n.cat.toLowerCase().includes(q)||n.summary.toLowerCase().includes(q))) return false;
+    }
+    return true;
+  });
+}
+function render(){
+  document.body.dataset.style = style;
+  const app=document.getElementById("app");
+  app.innerHTML = style==="a"?renderA():style==="b"?renderB():style==="c"?renderC():renderD();
+  bind();
+}
+function bind(){
+  const q=document.getElementById("q");
+  if(q) q.addEventListener("input",e=>{
+    query=e.target.value;
+    const pos=e.target.selectionStart;
+    render();
+    const nq=document.getElementById("q");
+    if(nq){nq.focus();nq.setSelectionRange(pos,pos);}
+  });
+  document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{
+    filter=b.dataset.f; render();
+  }));
+  document.querySelectorAll("[data-id]").forEach(el=>el.addEventListener("click",()=>{
+    const id=+el.dataset.id;
+    if(style==="c"){current=id;render();}
+    else openDrawer(id);
+  }));
+}
+
+/* ==================== 详情抽屉 ==================== */
+function openDrawer(id){
+  const n=NOTICES.find(x=>x.id===id);
+  if(!n) return;
+  document.getElementById("dTitle").textContent=n.title;
+  document.getElementById("dBody").innerHTML=`
+    <div class="pmeta">${catTag(n.cat)}<span>${esc(n.dept)}</span><span>${n.date}</span>
+      ${n.attach?"<span>📎 有附件</span>":""} ${urgency(daysLeft(n.deadline))}</div>
+    <div class="ai-box">
+      <div class="lbl">AI 摘要（示意）</div>
+      <div class="txt">${esc(n.summary)}</div>
+    </div>
+    <div class="txt">
+      <p>各单位：</p>
+      <p>现将有关事项通知如下，请遵照执行。具体安排详见附件，如有疑问请联系${esc(n.dept)}。</p>
+      <p><em style="color:var(--text3)">（正文示例。实际开发中此处显示从详情页 div.v_news_content 提取的真实全文。）</em></p>
+      <p style="color:var(--text3);font-size:12.5px;margin-top:20px">
+        原文链接：https://nbw.sztu.edu.cn/${n.url}</p>
+    </div>`;
+  document.getElementById("drawer").classList.add("on");
+  document.getElementById("mask").classList.add("on");
+}
+function closeDrawer(){
+  document.getElementById("drawer").classList.remove("on");
+  document.getElementById("mask").classList.remove("on");
+}
+document.getElementById("mask").addEventListener("click",closeDrawer);
+document.getElementById("dClose").addEventListener("click",closeDrawer);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer();});
+
+/* ==================== 切换器 ==================== */
+document.querySelectorAll("#styleSeg button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#styleSeg button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); style=b.dataset.style; render();
+}));
+function applyTheme(mode){
+  const el=document.documentElement;
+  if(mode==="auto"){
+    const dark=window.matchMedia("(prefers-color-scheme: dark)").matches;
+    el.dataset.theme = dark ? "dark" : "light";
+  } else {
+    el.dataset.theme = mode;
+  }
+}
+document.querySelectorAll("#themeSeg button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#themeSeg button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); applyTheme(b.dataset.theme);
+}));
+applyTheme("auto");
+
+render();
+</script>
+</body>
+</html>

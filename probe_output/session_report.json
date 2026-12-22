@@ -1,0 +1,49 @@
+{
+  "started_at": "2026-10-01T14:04:32.846088",
+  "tests": {
+    "Q1_login": {
+      "success": true
+    },
+    "Q1_same_session": {
+      "all_ok": true,
+      "pages": [
+        {
+          "page": 1,
+          "state": "LIST_OK",
+          "items": 20,
+          "seconds": 2.6
+        },
+        {
+          "page": 2,
+          "state": "LIST_OK",
+          "items": 20,
+          "seconds": 2.6
+        },
+        {
+          "page": 3,
+          "state": "LIST_OK",
+          "items": 20,
+          "seconds": 2.6
+        }
+      ]
+    },
+    "storage_state_cookies": 18,
+    "storage_state_domains": [
+      ".auth.sztu.edu.cn",
+      "auth.sztu.edu.cn",
+      "lxr.sztu.edu.cn",
+      "nbw.sztu.edu.cn"
+    ],
+    "Q2_reopen_headful": {
+      "state": "LOGIN_REQUIRED",
+      "items": 0,
+      "seconds": 2.7
+    },
+    "Q3_reopen_headless": {
+      "state": "LOGIN_REQUIRED",
+      "items": 0,
+      "seconds": 2.8
+    }
+  },
+  "finished_at": "2026-10-01T14:05:35.552227"
+}

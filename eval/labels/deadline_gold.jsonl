@@ -1,0 +1,16 @@
+// 截止时间抽取的标注集
+//
+// 样本来自**真机抓取**的详情页（tests/fixtures/detail_page_*.html），
+// 不是构造出来的。目前只有 2 条 —— 远不足以计算有意义的指标，
+// 所以评估报告里把它定位成「冒烟测试」而不是「评估结果」。
+//
+// ⚠️ tests/fixtures/detail_page.html 是**人工构造**的样本，刻意不纳入本文件：
+//    用自己造的数据评估自己写的规则，得出的数字没有意义。
+//
+// 字段：
+//   fixture       详情页 HTML 文件名（相对于 tests/fixtures/）
+//   gold_deadline 正确答案；null 表示这条通知**没有**截止时间
+//   note          为什么这么标，以及这条的难点在哪
+//
+{"fixture": "detail_page_1.html", "gold_deadline": "2026-10-09", "note": "报名截止；原文“于10月9日（星期五）12:00前”，无年份"}
+{"fixture": "detail_page_2.html", "gold_deadline": null, "note": "统计数据公示，本就无截止时间；正文满是日期区间，是误抽的主要陷阱"}

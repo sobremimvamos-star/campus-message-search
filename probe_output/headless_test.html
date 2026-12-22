@@ -1,0 +1,496 @@
+<!DOCTYPE html><html dir="ltr" class=" js desktop no-mobile no-ie chrome chrome153 portal-section w-1280 gt-240 gt-320 gt-480 gt-640 gt-768 gt-800 gt-1024 lt-1440 lt-1680 lt-1920 no-portrait landscape" id="index-page"><head>
+      <script type="module" src="./assets/polyfills-modern.e02c481b.js"></script>
+
+        <meta http-equiv="X-UA-Compatible" content="IE=Edge,chrome=1">
+        <meta name="renderer" content="webkit">
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,minimal-ui">
+        <meta http-equiv="Cache-Control" content="no-store,no-cache">
+        <meta http-equiv="Pragma" content="no-cache">
+        <meta http-equiv="expires" content="0">
+        <title>aTrust</title>
+        <link href="./theme/images/favicon.ico?v=1754444585976&amp;__theme_rnd=1755238416125" type="image/x-icon" rel="shortcut icon">
+        <style>
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            .pre_container {
+                display: none;
+                background: #fff;
+                height: 100%;
+                width: 100%;
+                position: absolute;
+                z-index: 999;
+            }
+
+            .pre-loading-container {
+                position: fixed;
+                top: 0px;
+                left: 0px;
+                height: calc(100%);
+                width: calc(100%);
+                text-align: center;
+                z-index: 100;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+
+            .pre-loading-img {
+                width: 130px;
+                border-radius: 10px; /* 视觉给的素材四个角有个小黑点，在此规避 */
+            }
+        </style>
+        <style type="text/css" id="sdp-css-theme-style">
+/** -----------------------------以下是基础主题变量--------------------------------------------- **/
+
+:root {
+    /* 主题颜色 */
+    --theme-color-primary: #1c6eff;
+    --theme-color-primary-l50: #e8f4ff;
+    --theme-color-primary-l30: #96c7ff;
+    --theme-color-primary-l10: #3e85f7;
+    --theme-color-primary-d10: #0d51d9;
+    
+    /* 错误状态颜色（通常为红色系，用于危险链接） */
+    --theme-color-error: #cf171d;
+    --theme-color-error-l10: #f52727;
+    --theme-color-error-d10: #a80a15;
+
+    /* 警告状态颜色 */
+    --theme-color-warning: #fdaa1d;
+    --theme-color-warning-l10: #ffc145;
+    --theme-color-warning-d10: #d6860d;
+
+    /* 成功状态颜色 */
+    --theme-color-success: #12a679;
+    --theme-color-success-l10: #20cc94;
+    --theme-color-success-d10: #088060;
+
+    /* 信息状态颜色 */
+    --theme-color-info: #1c6eff;
+    --theme-color-info-l10: #3e85f7;
+    --theme-color-info-d10: #0d51d9;
+
+    /* 离线状态颜色 */
+    --theme-color-offline: #6f7785;
+
+    /* 安全等级颜色（业务） */
+    --theme-color-risk-safe: #12a679; /* 安全 */
+    --theme-color-risk-info: #0ba7b5; /* 信息 */
+    --theme-color-risk-low: #6f7785; /* 低危 */
+    --theme-color-risk-mid-low: #fdaa1d; /* 中低危 */
+    --theme-color-risk-mediumn: #fa721b; /* 中危 */
+    --theme-color-risk-high: #cf171d; /* 高危 */
+    --theme-color-risk-fatal: #82010e; /* 失陷 */
+
+    /* 背景颜色 */
+    --theme-background-color: #fff; /* 默认背景颜色 */
+    --theme-background-color-inverse: #2f3540; /* 反向背景颜色 */
+    --theme-background-color-deep: #f4f4f4; /* 3级 禁用背景颜色 */
+    --theme-background-color-medium: #edf1f7; /* 2级 强调背景颜色 */
+    --theme-background-color-light: #f7f9fc; /* 1级 悬浮背景颜色 */
+
+    /* 边框颜色 */
+    --theme-border-color: #e4e4e4; /* 默认边框颜色 */
+    --theme-border-color-inverse: #fff; /* 反向边框颜色 */
+    --theme-border-color-secondary: #e1e5eb; /* 次级边框颜色 */
+
+    /* 文本颜色 */
+    --theme-text-color: #14161a; /* 默认文本颜色 */
+    --theme-text-color-inverse: #fff; /* 反向文本颜色 */
+    --theme-text-color-title: #333; /* 标题文本颜色 */
+    --theme-text-color-title-secondary: #3d3d3d; /* 副标题文本颜色 */
+    --theme-text-color-info: #6f7785; /* 提示文本颜色 */
+    --theme-text-color-disabled: #bbb; /* 禁用文本颜色 */
+    --theme-text-color-inverse-disabled: #bec3cc; /* 反向禁用文本颜色 */
+
+    /* 图标颜色 */
+    --theme-icon-color: #f4f4f4;
+}
+
+/** -----------------------------以下是具体页面主题变量--------------------------------------------- **/
+
+/** 登录 **/
+:root {
+    /* 登录背景颜色 */
+    --theme-login-background-color: #61686d;
+
+    /* 登录头部 */
+    --theme-login-header-border-bottom: 1px solid rgb(0, 53, 146, 0.1); /* 登录头部底部边框 */
+    --theme-login-header-title-color: var(--theme-color-primary); /** 组织名称颜色 **/
+    --theme-login-header-title-border-left: 1px solid rgb(0, 53, 146, 0.1); /* 组织名称左边框 */
+
+    /* 登录头部操作按钮 */
+    --theme-login-operation-color: var(--theme-color-primary); /** 操作按钮文字颜色 **/
+    --theme-login-operation-color-hover: var(--theme-color-primary); /** 操作按钮文字颜色（悬浮） **/
+    --theme-login-operation-color-active: var(--theme-color-primary); /** 操作按钮文字颜色（激活）**/
+    --theme-login-operation-background-color: transparent; /** 操作按钮背景颜色 **/
+    --theme-login-operation-background-color-hover: var(--theme-background-color); /** 操作按钮背景颜色（悬浮） **/
+    --theme-login-operation-background-color-active: var(--theme-background-color); /** 操作按钮背景颜色（激活） **/
+    --theme-login-operation-border: none; /** 操作按钮边框 **/
+    --theme-login-operation-border-hover: none; /** 操作按钮边框（悬浮） **/
+    --theme-login-operation-border-active: none; /** 操作按钮边框（激活） **/
+    --theme-login-operation-border-radius: 4px; /** 操作按钮圆角尺寸 **/
+
+    /* 登录温馨提示 */
+    --theme-login-notice-border: 1px solid rgb(255, 255, 255); /* 温馨提示边框 */
+    --theme-login-notice-background: linear-gradient(0deg, #FFFFFF 0%, rgba(255,255,255,0.70) 100%); /* 温馨提示背景颜色 */
+    --theme-login-notice-title-color: var(--theme-text-color-title); /* 温馨提示标题文字颜色 */
+    --theme-login-notice-title-border-bottom: 1px solid rgba(255,255,255,0); /* 温馨提示标题底部边框 */
+    --theme-login-notice-content-color: var(--theme-text-color-info); /* 温馨提示内容文字颜色 */
+
+    /* 备案信息 */
+    --theme-login-filling-color: var(--theme-text-color-inverse);
+    --theme-login-filling-link-color: var(--theme-color-info);
+}
+
+/** 顶部工具栏，最小、最大化、关闭等 **/
+:root {
+    /* 工具栏按钮（一般） */
+    --theme-action-bar-item-color: #495060; /* 工具栏按钮颜色 */
+    --theme-action-bar-item-color-hover: #495060; /* 工具栏按钮颜色（悬浮） */
+    --theme-action-bar-item-background-color: transparent; /* 工具栏按钮背景颜色 */
+    --theme-action-bar-item-background-color-hover: var(--theme-background-color-light); /* 工具栏按钮背景颜色（悬浮） */
+
+    /* 工具栏按钮（一般）（未登录状态） */
+    --theme-logged-out-action-bar-item-color: #495060; /* 工具栏按钮颜色 （未登录状态）*/
+    --theme-logged-out-action-bar-item-color-hover: #495060; /* 工具栏按钮颜色（悬浮）（未登录状态） */
+    --theme-logged-out-action-bar-item-background-color: transparent; /* 工具栏按钮背景颜色（未登录状态） */
+    --theme-logged-out-action-bar-item-background-color-hover: var(--theme-background-color-light); /* 工具栏按钮背景颜色（悬浮）（未登录状态） */
+
+    /* 工具栏按钮（关闭） */
+    --theme-action-bar-item-close-color: #495060; /* 工具栏关闭按钮颜色 */
+    --theme-action-bar-item-close-color-hover: var(--theme-text-color-inverse); /* 工具栏关闭按钮颜色（悬浮） */
+    --theme-action-bar-item-close-background-color: transparent; /* 工具栏关闭按钮背景颜色 */
+    --theme-action-bar-item-close-background-color-hover: var(--theme-color-error); /* 工具栏关闭按钮背景颜色（悬浮） */
+
+    /* 工具栏按钮（关闭）（未登录状态） */
+    --theme-logged-out-action-bar-item-close-color: #495060; /* 工具栏关闭按钮颜色（未登录状态） */
+    --theme-logged-out-action-bar-item-close-color-hover: var(--theme-text-color-inverse); /* 工具栏关闭按钮颜色（悬浮）（未登录状态） */
+    --theme-logged-out-action-bar-item-close-background-color: transparent; /* 工具栏关闭按钮背景颜色（未登录状态） */
+    --theme-logged-out-action-bar-item-close-background-color-hover: var(--theme-color-error); /* 工具栏关闭按钮背景颜色（悬浮）（未登录状态） */
+}
+
+/** 左侧导航 **/
+:root {
+    /* 左侧导航背景颜色 */
+    --theme-sidebar-background-color: #36415E;
+
+    /* 左侧导航菜单项 */
+    --theme-sidebar-menu-item-background-color: transparent; /* 菜单项背景颜色 */
+    --theme-sidebar-menu-item-background-color-active: var(--theme-color-primary); /* 菜单项背景颜色（激活状态） */
+    --theme-sidebar-menu-item-icon-color: var(--theme-text-color-inverse); /* 菜单项图标颜色 */
+    --theme-sidebar-menu-item-text-color: var(--theme-text-color-inverse); /* 菜单项文字颜色 */
+}
+
+/** 底部工具栏 **/
+:root {
+    /* 底部工具栏基础内容 */
+    --theme-toolbar-background-color: hsla(0,0%,100%,0.9); /* 工具栏背景颜色 */
+    --theme-toolbar-box-shadow: inset 0 1px 0 0 #e1e5eb; /* 工具栏阴影 */
+    --theme-toolbar-border: none; /* 工具栏边框 */
+
+    /* 底部工具栏基础内容（未登录状态） */
+    --theme-logged-out-toolbar-background-color: hsla(0,0%,100%,0.9); /* 工具栏背景颜色（未登录状态） */
+    --theme-logged-out-toolbar-box-shadow: inset 0 1px 0 0 #e1e5eb; /* 工具栏阴影（未登录状态） */
+    --theme-logged-out-toolbar-border: none; /* 工具栏边框（未登录状态）*/
+
+    /* 底部工具栏按钮 */
+    --theme-toolbar-button-background-color: transparent; /* 工具栏按钮图标背景颜色 */
+    --theme-toolbar-button-background-color-hover: var(--theme-background-color-light); /* 工具栏按钮图标背景颜色（悬浮） */
+    --theme-toolbar-button-icon-color: var(--theme-color-primary); /* 工具栏按钮图标颜色 */
+    --theme-toolbar-button-text-color: #454c59; /* 工具栏按钮文字颜色 */
+
+    /* 底部工具栏按钮（未登录状态） */
+    --theme-logged-out-toolbar-button-background-color: transparent; /* 工具栏按钮图标背景颜色（未登录状态） */
+    --theme-logged-out-toolbar-button-background-color-hover: var(--theme-background-color-light); /* 工具栏按钮图标背景颜色（悬浮）（未登录状态） */
+    --theme-logged-out-toolbar-button-icon-color: var(--theme-color-primary); /* 工具栏按钮图标颜色（未登录状态） */
+    --theme-logged-out-toolbar-button-text-color: #454c59; /* 工具栏按钮文字颜色（未登录状态） */
+    
+    /* 底部工具栏折叠按钮 */
+    --theme-toolbar-collapse-background-color: var(--theme-background-color-light); /* 工具栏折叠按钮背景颜色 */
+    --theme-toolbar-collapse-background-color-hover: var(--theme-background-color-light); /* 工具栏折叠按钮背景颜色（悬浮） */
+
+    /* 底部工具栏折叠按钮（未登录状态） */
+    --theme-logged-out-toolbar-collapse-background-color: var(--theme-background-color-light); /* 工具栏折叠按钮背景颜色（未登录状态） */
+    --theme-logged-out-toolbar-collapse-background-color-hover: var(--theme-background-color-light); /* 工具栏折叠按钮背景颜色（悬浮）（未登录状态） */
+}</style><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.5665dcc2.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.559a633b.js"><link rel="stylesheet" href="./assets/index.83679510.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/useInitHelp.34b5066a.js"><link rel="stylesheet" href="./assets/useInitHelp.cccc4bf4.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/global.1512e570.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.bb36c297.js"><link rel="stylesheet" href="./assets/index.83cbe954.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/second_auth_template.dcc0cbf0.js"><link rel="stylesheet" href="./assets/second_auth_template.93637a1e.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.53b545a4.js"><link rel="stylesheet" href="./assets/index.b47116b2.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.d42f1eb0.js"><link rel="stylesheet" href="./assets/index.672fe9b2.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/acl.34441e9d.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.42ca441b.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.b6f7a848.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/language_bussines.26e072c0.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/master.45ee5404.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.f5c8d231.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/promise.2a896279.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.6b988274.js"><link rel="stylesheet" href="./assets/index.9f8e6b38.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/EditableSelect.3779674e.js"><link rel="stylesheet" href="./assets/EditableSelect.b8422c1e.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/temp_data.f125684e.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/utils_ipc.3bacde84.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.d0cd57d8.js"><link rel="stylesheet" href="./assets/index.80d1f3cc.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/down_client_new_zkfd.69bfc3ba.js"><link rel="stylesheet" href="./assets/down_client_new_zkfd.326e1293.css"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.67cee925.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.12e1faf2.js"><link rel="modulepreload" as="script" crossorigin="" href="./assets/index.3cf8b458.js"></head><body x-ms-format-detection="none" data-e2e="自动化工作台"><div class="pre_container" id="preContainer" style="display: none;">
+            <div class="pre-loading-container">
+                <img class="pre-loading-img" src="images/page_loading.gif">
+            </div>
+
+        </div>
+        <script>window.CREATED_TIMESTAMP = new Date().getTime();
+try {
+  var UA = navigator.userAgent;
+  var ua = UA.toLowerCase();
+  var aio = ua.indexOf('atrusttray-') >= 0 && /atrusttray-\w+-plat/.test(ua);
+  if (aio) {
+    document.getElementById('preContainer').style.display = 'block';
+  }
+} catch (e) {
+  console.log(e);
+}
+function closePreLoadContainer() {
+  var dom = document.getElementById('preContainer');
+  if (dom && dom.style.display !== 'none') {
+    dom.style.display = 'none';
+  }
+}
+var SF_VERSION = '1754444585976';
+var SF_THEME_RND = '__theme_rnd=1755238416125';
+window.onpageshow = function (e) {
+  var userAgentData = navigator.userAgentData;
+  var curUA = navigator.userAgent.toLocaleLowerCase();
+  var isWx = curUA.indexOf('micromessenger') > -1 && curUA.indexOf('wxwork') > -1;
+  var isDD = curUA.indexOf('dingtalk') > -1;
+  var isFS = curUA.indexOf('bytedance') > -1;
+  var isMOA = curUA.indexOf('koudai') > -1;
+  var PCWecom = userAgentData && userAgentData.mobile === false;
+  var targetBro = isWx && !PCWecom || isDD || isFS || isMOA;
+  if (targetBro && (e.persisted || window.performance && window.performance.navigation.type == 2)) {
+    location.href = "/portal/#/page_app_handler";
+  }
+};
+if (window.location.hash.indexOf('#/') === -1) {
+  window.location.href = window.location.href + '#/login';
+}</script>
+        <script>if (location.protocol !== 'file:' && /atrusttray/.test(navigator.userAgent.toLowerCase())) {
+  var reloadTimeout = setTimeout(function () {
+    var fromURL, url, curWin, electron;
+    var windowRequire = window.require || window.top.require;
+    electron = windowRequire('electron');
+    if (!electron) {
+      clearTimeout(reloadTimeout);
+      return;
+    }
+    curWin = electron.remote.getCurrentWindow();
+    if (curWin.isVisible()) {
+      clearTimeout(reloadTimeout);
+      return;
+    }
+    fromURL = encodeURIComponent(location.href);
+    url = '../../web/tray.html?page=error_network&from=' + fromURL;
+    electron.ipcRenderer.send('ipc-channel-tray-key', {
+      event: 'reloadUrl',
+      data: {
+        url: url,
+        window: curWin.id
+      }
+    });
+    clearTimeout(reloadTimeout);
+  }, 60000);
+}</script>
+        <script>function IE(version) {
+  var appName = navigator.appName.toLowerCase();
+  var userAgent = navigator.userAgent.toLowerCase();
+  var rv = -1;
+  var reg;
+  if (appName === 'microsoft internet explorer') {
+    reg = new RegExp('msie ([0-9]{1,}[\\.0-9]{0,})');
+    if (reg.exec(userAgent)) {
+      rv = parseFloat(RegExp.$1);
+    }
+  } else if (appName === 'netscape') {
+    reg = new RegExp('trident/.*rv:([0-9]{1,}[\.0-9]{0,})');
+    if (reg.exec(userAgent)) {
+      rv = parseFloat(RegExp.$1);
+    }
+  }
+  if (version) {
+    return rv === version;
+  }
+  return rv > 0 ? rv : false;
+}
+function browserSupport() {
+  var userAgent = navigator.userAgent.toLowerCase();
+  var isChrome = /chrome\/([0-9]+)/.test(userAgent) && parseInt(RegExp.$1) >= 78;
+  var isFirefox = /firefox\/([0-9]+)/.test(userAgent) && parseInt(RegExp.$1) >= 72;
+  var isEdge = /edg\/([0-9]+)/.test(userAgent) && parseInt(RegExp.$1) >= 78;
+  var isSafari = /^((?!chrome|android).)*safari/i.test(userAgent) && userAgent.indexOf('version/') !== -1 && parseFloat(userAgent.split('version/')[1].split(' ')[0]) >= 10.1;
+  var IE11 = 11;
+  var isVersion = IE();
+  return isVersion === IE11 || isChrome || isFirefox || isEdge || isSafari;
+}
+function isMacWechat() {
+  var userAgent = navigator.userAgent.toLowerCase();
+  var isMac = /mac os x/.test(userAgent);
+  var isWechat = /wxwork/.test(userAgent);
+  return isMac && isWechat;
+}
+function isMobile() {
+  var plat = navigator.platform.toLowerCase();
+  var ua = navigator.userAgent.toLowerCase();
+  var specialIpad = function () {
+    var maxTouchPoints = window.navigator.maxTouchPoints;
+    if (!maxTouchPoints || !plat) {
+      return false;
+    }
+    return plat === 'macintel' && maxTouchPoints > 1;
+  }();
+  var iPad = ua.indexOf('ipad') > -1 || specialIpad;
+  var iPhone = ua.indexOf('iphone') > -1;
+  var android = ua.indexOf('android') > -1;
+  var harmony = ua.indexOf('harmonyos') > -1 && android;
+  var mobile = iPad || iPhone || harmony || android;
+  return mobile;
+}
+var isSupport = browserSupport() || isMacWechat();
+if (!isSupport && !isMobile()) {
+  window.location.href = '/portal/info_refuse_login.html';
+}</script>
+        <script>var UA = navigator.userAgent;
+var ua = UA.toLowerCase();
+var client = ua.indexOf('atrusttray-') !== -1;
+var chrome = ua.indexOf('chrome') !== -1;
+var startTime = Date.now();
+var blackMaps = ['manifest.js', 'modules.json', 'atrust.png'];
+var ERRORSTARTTIME = 5000;
+var ERRORRELOADTIME = 20000;
+var ERRORRELOADTIMES = 2;
+if (!client) {
+  window.addEventListener('error', _handlePageError, true);
+}
+function _handlePageError(event) {
+  errorStartTime = Date.now();
+  preReloadTime = parseInt(sessionStorage.getItem('preReloadTime') || 0);
+  if (errorStartTime - preReloadTime >= ERRORRELOADTIME) {
+    console.error('_handlePageError', 'error reload over 20s restart errReloadTimes');
+    sessionStorage.setItem('errReloadTimes', 0);
+  }
+  errReloadTimes = parseInt(sessionStorage.getItem('errReloadTimes') || 0);
+  if (client || !chrome || event instanceof EvalError || errorStartTime - startTime > ERRORSTARTTIME || errorStartTime - preReloadTime < ERRORRELOADTIME && errReloadTimes >= ERRORRELOADTIMES) {
+    console.error('_handlePageError', 'startTime: ' + startTime + ' errorStartTime ' + errorStartTime + ' preReloadTime ' + preReloadTime);
+    return;
+  }
+  var scriptSrc = event.target.src;
+  var linkHref = event.target.href;
+  var filePath = linkHref || scriptSrc;
+  if (!filePath || event.target.tagName === 'IMG') {
+    return;
+  }
+  var logContent = ['type:' + event.type, 'message:' + event.message, 'source:' + filePath];
+  console.error('_handlePageError', logContent.join(' '));
+  for (var i = 0; i < blackMaps.length; i++) {
+    if (filePath.indexOf(blackMaps[i]) !== -1) {
+      return;
+    }
+  }
+  errReloadTimes === 0 && sessionStorage.setItem('preReloadTime', Date.now());
+  errReloadTimes++;
+  sessionStorage.setItem('errReloadTimes', errReloadTimes);
+  console.error('_handlePageError', 'js css load error start reload');
+  window.location.reload();
+}</script>
+        
+        <script type="text/javascript" src="/public/manifest.js?v=1754444585976"></script>
+        <script src="./i18n/language.js?v=1754444585976"></script>
+        <meta name="robots" content="noindex,nofollow,noarchive">
+      <script type="module" crossorigin="" src="./assets/index.91667184.js"></script>
+      <link rel="modulepreload" href="./assets/modulepreload-polyfill.b7f2da20.js">
+      <link rel="modulepreload" href="./assets/iconfont.b7c02d66.js">
+      <link rel="modulepreload" href="./assets/events.d31d89b7.js">
+      <link rel="modulepreload" href="./assets/index.990f4a92.js">
+      <link rel="modulepreload" href="./assets/pinia.esm-browser.6fc74a17.js">
+      <link rel="modulepreload" href="./assets/client.1e311808.js">
+      <link rel="modulepreload" href="./assets/format.0ff97e57.js">
+      <link rel="modulepreload" href="./assets/client.5a45f271.js">
+      <link rel="modulepreload" href="./assets/time_clock.010318c5.js">
+      <link rel="modulepreload" href="./assets/cookie.2e9a5adf.js">
+      <link rel="modulepreload" href="./assets/utils_method.9049435b.js">
+      <link rel="modulepreload" href="./assets/common.da59dcde.js">
+      <link rel="modulepreload" href="./assets/userStatus.e24de515.js">
+      <link rel="modulepreload" href="./assets/index.6aedbffa.js">
+      <link rel="modulepreload" href="./assets/index.61103e6d.js">
+      <link rel="modulepreload" href="./assets/_flatRest.d46bcb81.js">
+      <link rel="modulepreload" href="./assets/omit.260da3ca.js">
+      <link rel="modulepreload" href="./assets/theme.26853c98.js">
+      <link rel="modulepreload" href="./assets/helper.0e5c5299.js">
+      <link rel="modulepreload" href="./assets/index.69741759.js">
+      <link rel="modulepreload" href="./assets/logout.558a0925.js">
+      <link rel="modulepreload" href="./assets/search_app.98e07623.js">
+      <link rel="modulepreload" href="./assets/_baseIndexOf.4d7985be.js">
+      <link rel="modulepreload" href="./assets/index.7631e5d2.js">
+      <link rel="modulepreload" href="./assets/view_model.cf8cb5b2.js">
+      <link rel="modulepreload" href="./assets/app_center.9b72bbe9.js">
+      <link rel="modulepreload" href="./assets/detect_client.2f0c363f.js">
+      <link rel="modulepreload" href="./assets/event.537066ff.js">
+      <link rel="modulepreload" href="./assets/index.501b79e1.js">
+      <link rel="modulepreload" href="./assets/index.db235e05.js">
+      <link rel="modulepreload" href="./assets/index.4a0cacf6.js">
+      <link rel="modulepreload" href="./assets/index.a8727768.js">
+      <link rel="modulepreload" href="./assets/index.58100739.js">
+      <link rel="modulepreload" href="./assets/global.599f6053.js">
+      <link rel="modulepreload" href="./assets/index.c9402127.js">
+      <link rel="modulepreload" href="./assets/index.b8a03cb9.js">
+      <link rel="modulepreload" href="./assets/index.69c41e06.js">
+      <link rel="modulepreload" href="./assets/index.cb1528f5.js">
+      <link rel="modulepreload" href="./assets/scroll_polyfill.6baae791.js">
+      <link rel="modulepreload" href="./assets/util.82ad24e3.js">
+      <link rel="modulepreload" href="./assets/index.70acc620.js">
+      <link rel="modulepreload" href="./assets/edr_status_tips.62348387.js">
+      <link rel="modulepreload" href="./assets/connect_setting.1d85ad9b.js">
+      <link rel="modulepreload" href="./assets/index.9984420d.js">
+      <link rel="modulepreload" href="./assets/index.e39d24df.js">
+      <link rel="modulepreload" href="./assets/update.56d74327.js">
+      <link rel="modulepreload" href="./assets/index.4f290f24.js">
+      <link rel="modulepreload" href="./assets/index.eff76088.js">
+      <link rel="modulepreload" href="./assets/message.b783d253.js">
+      <link rel="modulepreload" href="./assets/auth_utils.f524098b.js">
+      <link rel="modulepreload" href="./assets/includes.79b11162.js">
+      <link rel="modulepreload" href="./assets/index.399fcf80.js">
+      <link rel="modulepreload" href="./assets/app.f72747df.js">
+      <link rel="modulepreload" href="./assets/auth_utils.dc40f536.js">
+      <link rel="modulepreload" href="./assets/browsertracing.e1668c78.js">
+      <link rel="modulepreload" href="./assets/setup.7bb184ec.js">
+      <link rel="stylesheet" href="./assets/iconfont.ff8e6e8b.css">
+      <link rel="stylesheet" href="./assets/index.923152cb.css">
+      <link rel="stylesheet" href="./assets/index.6255d3db.css">
+      <link rel="stylesheet" href="./assets/edr_status_tips.9c007237.css">
+      <link rel="stylesheet" href="./assets/index.d9c5e5d3.css">
+      <link rel="stylesheet" href="./assets/index.bf184605.css">
+      <link rel="stylesheet" href="./assets/index.a4333a12.css">
+      <link rel="stylesheet" href="./assets/app.e1d6a6dd.css">
+      <link rel="stylesheet" href="./assets/index.8050860a.css">
+      <script type="module">!function () {
+  try {
+    new Function("m", "return import(m)");
+  } catch (o) {
+    console.warn("vite: loading legacy build because dynamic import is unsupported, syntax error above should be ignored");
+    var e = document.getElementById("vite-legacy-polyfill"),
+      n = document.createElement("script");
+    n.src = e.src, n.onload = function () {
+      System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'));
+    }, document.body.appendChild(n);
+  }
+}();</script>
+    
+	
+    
+        <script>window.SFPageOption = {
+  version: "1.0.0",
+  locale: 'zh-CN',
+  timeZone: 'Asia/Shanghai'
+};</script>
+        <div data-v-4405a26b="" id="app" class="for-main-window"><div data-v-51087fcc="" data-v-4405a26b=""><div data-v-51087fcc="" class="flex h-screen w-screen overflow-hidden global-not-login no-left-nav"><div data-v-4405a26b="" class="__cov-progress" data-v-51087fcc="" style="background-color: rgb(51, 102, 255); opacity: 0; position: fixed; left: 0px; top: 0px; width: 0%; height: 2px; transition: opacity 0.6s;"></div><div data-v-4405a26b="" class="h-full" id="appLeftNav" data-v-51087fcc="" style="display: none;"><div class="h-full"><div data-v-06ea31f0="" class="relative w-0 h-full z-10 sm:hidden"><!----><div data-v-06ea31f0="" class="app-center-left-nav--custom nav-wrapper left-nav-wrapper--small h-full absolute transform text-white -translate-x-full"><div data-v-06ea31f0="" class="user-info flex items-center mt-0 p-0 h-20 mx-6 py-6"><img data-v-06ea31f0="" src="./assets/user_online.fe6831a0.svg" draggable="false" class="w-8 mr-4"><div data-v-06ea31f0="" class="ellipsis">  </div></div><div data-v-06ea31f0=""><div data-v-06ea31f0="" class="divider-wrapper opacity-20 px-4 m-0 ix-divider ix-divider-md ix-divider-horizontal"></div><ul data-v-06ea31f0="" class="mx-4 py-4"><li data-v-06ea31f0="" class="flex leading-10 text-sm cursor-pointer px-2 nav_item"><i data-v-06ea31f0="" class="iconfont mr-3 icona-Sidenavigation-home"></i> 工作台 </li></ul></div><div data-v-06ea31f0=""><div data-v-06ea31f0="" class="divider-wrapper opacity-20 px-4 m-0 ix-divider ix-divider-md ix-divider-horizontal"></div><ul data-v-06ea31f0="" class="mx-4 py-4"><li data-v-06ea31f0="" class="flex leading-10 text-sm cursor-pointer px-2 nav_item"><i data-v-06ea31f0="" class="iconfont mr-3 icon-admin"></i> 个人信息 </li><li data-v-06ea31f0="" class="flex leading-10 text-sm cursor-pointer px-2 nav_item"><i data-v-06ea31f0="" class="iconfont mr-3 icon-rule-setting"></i> 申请权限 </li><li data-v-06ea31f0="" class="flex leading-10 text-sm cursor-pointer px-2 nav_item"><i data-v-06ea31f0="" class="iconfont mr-3 icon-terminal-auth"></i> 终端管理 </li></ul></div><div data-v-06ea31f0=""><div data-v-06ea31f0="" class="divider-wrapper opacity-20 px-4 m-0 ix-divider ix-divider-md ix-divider-horizontal"></div><ul data-v-06ea31f0="" class="mx-4 py-4"><li data-v-06ea31f0="" class="flex leading-10 text-sm cursor-pointer px-2 nav_item"><i data-v-06ea31f0="" class="iconfont mr-3 iconzhuxiaozhanghao"></i> 注销登录 </li></ul></div><div data-v-06ea31f0=""><!----><!----></div><div data-v-06ea31f0=""><!----><!----></div></div></div><div data-v-6bdc2ed8="" class="app-center-left-nav--custom nav-wrapper left-nav-wrapper--large flex flex-col h-full hidden sm:flex"><div data-v-6bdc2ed8="" class="flex items-center justify-center w-16 h-14 mt-2"><a data-v-6bdc2ed8="" href="#/" class="h-8 router-link-active"><img data-v-6bdc2ed8="" src="./theme/images//logo_icon.png?__theme_rnd=1755238416125" draggable="false" class="m-auto w-8 h-8"></a></div><ul data-v-6bdc2ed8="" class="flex-1 mt-8"><li data-v-6bdc2ed8="" class="left-nav__menu_item items-center justify-center w-16 text-white cursor-pointer mb-2 pb-2 text-center last:mb-0 left-nav__menu_item--active"><i data-v-6bdc2ed8="" class="iconfont icona-Sidenavigation-home"></i><div data-v-6bdc2ed8="" class="main-menu-item-label leading-3 text-xs main-menu-item-title"> 工作台 </div></li></ul><div data-v-6bdc2ed8="" class="flex items-center justify-center flex-col relative mb-4"><!----><div data-v-6bdc2ed8=""><div data-v-6bdc2ed8="" class="cursor-pointer"><span data-v-6bdc2ed8="" theme="light" class="ix-overlay-target" style=""><i data-v-6bdc2ed8="" class="iconfont icon-client-download rounded"></i><!----></span></div></div><div data-v-6bdc2ed8="" class="divider ix-divider ix-divider-md ix-divider-horizontal"></div><span data-v-c3ccb0ca="" data-v-6bdc2ed8="" class="ix-overlay-target" style=""><div data-v-c3ccb0ca="" class="personal_menu-logo mx-auto my-0 cursor-ponter w-8 h-8">  </div><!----></span></div></div></div><!----></div><div data-v-4405a26b="" data-v-51087fcc="" class="flex-1 overflow-hidden"><div data-v-449f0341="" data-v-4405a26b="" class="h-full relative" data-v-51087fcc=""><div data-v-449f0341="" class="main-page-wrapper h-full flex flex-col relative"><div data-v-449f0341="" class="main-page-bg" style="background-image: url(&quot;./theme/images//client_login_bg.png?__theme_rnd=1755238416125&quot;); display: none;"></div><div data-v-449f0341="" class="main-page-bg" style="background-image: url(&quot;./theme/images//service_bg.png?__theme_rnd=1755238416125&quot;); display: none;"></div><div data-v-449f0341="" class="main-page-bg" style="background-image: url(&quot;./assets/sms_bg.7eeb7544.png&quot;); display: none;"></div><div data-v-449f0341="" class="main-page-bg"></div><div data-v-449f0341="" class="main-header--container"><header data-v-449f0341="" class="header-wrapper"><!----><!----></header></div><div data-v-449f0341="" class="flex-1 flex flex-col margin-0 ps" id="main"><div data-v-449f0341="" id="content" class="content flex-1 h-full"><div data-v-4405a26b="" class="login background-cover portal-login" style="background-image: url(&quot;./theme/images//login_bg.png?__theme_rnd=1755238416125&quot;);"><div id="loginHead" class="login-head"><div class="login-head__content clearfix rel"><div class="login-head__logo clearfix overflow"><img src="./theme/images//logo.png?__theme_rnd=1755238416125" draggable="false" class="login-head__img"><span title="" class="login-head__title ie-inline-block ellipsis">  </span></div><div class="login-head__switch clearfix flex"><!----><div class="login-panel__opt"> 下载客户端 </div><div class="login-panel__opt login-panel_switch_language"><span class="ix-overlay-target" style=""><p class="login-panel__currentLanguage"> English </p><!----></span></div></div></div></div><div class="login-head__bottom"></div><div class="login-body"><div class="login-content clearfix login-content--PC_browser"><div class="login-notice rel"><div class="login-notice__title flex items-center"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARzQklUCAgICHwIZIgAAAHFSURBVDiNtVK/a1NhFD3fe58phWxOgovg0MGh4NKhHQoOGeoPEEoWhyLiEMEGuogFMwSsdCgoqYPDWzqlRoSKFkSezv0HHDtGdCgomB/fPcfh5cWkJDqIF85y73fOPd/hAv+zkmZaSl5+evynN9FU8n66LrgDGcuj/d299wtP996enypQS1OfND8mEnYkeUpjcyfVveKjXMQnzXQewDwAEID76m5TWpSEDL83u35oc+bMDf3sHUWIngO46qMo3qZ0RRIggeKQKAnD/bRNRu4yut0lI6oA3z1LDuYiil4iKJ1C1pMIAND3mTKBb8H06P5a6VDUSQiuFEkCKYiESJAEqQEIWiZQqSz/CMFaIhcBgORnOZ31ZvlfR5Hbz9wMA3SISQUAEORhLkRSvpWn7Gc9MRNoNJpFGssiP9RqqadpLohfvFFhqoORELuF2YRU0aJ+ffbcyQrNFel06Pvor7ngLg7DFtclXM/JgwzRR68ao9CJWUCwsC1a68G9m8du0hXuvHhTF/Rw4OZ44+61C/lsq/Fqn8KlngvLtcpqe+IpV++sbJrxlkkdI8cv0VTtdTpLtcpqexJ3rJ7stha2Gq83/vrwX+oXPmVxdL3nNb0AAAAASUVORK5CYII=" class="notice-icon mr-1"><span title="温馨提示" class="notice-title ellipsis"> 温馨提示 </span></div><div class="login-notice__content enable-choose"><span>欢迎使用零信任，重塑安全边界</span></div><!----></div><div class="login-panel"><div class="login-panel-header"><div class="login-panel__title ellipsis" title="统一身份认证"> 统一身份认证 </div><div class="login-panel__desc" title="">  </div><!----></div><div class="login-auth-container"><div id="sangfor_main_auth_container"><form class="ix-form ix-form-horizontal ix-form-md"><div class="auth_third-login-wrapper" rendered-data="[object Object]"><div class="text-center"><img src="./assets/auth_third.e38d349c.png" class="auth_third_img"></div><div data-v-7780a063="" class="privacy-wrapper mb-4 third-user-privacy"><div data-v-7780a063=""><label data-v-7780a063="" role="checkbox" class="inline-block ix-checkbox ix-checkbox-checked" aria-checked="true"><span class="ix-checkbox-input"><input type="checkbox" aria-hidden="true" class="ix-checkbox-input-inner" value=""><span class="ix-checkbox-input-box"><div aria-hidden="true" class="ix-wave"></div></span></span><span class="ix-checkbox-label"> 我已阅读并同意 </span></label><div data-v-7780a063="" class="inline-block vertical-align-top"><a data-v-7780a063="" class="ix-button ix-button-link ix-button-sm" href="javascript:void(0);" tabindex="-1"><span> 《用户协议》 </span></a></div><!----></div></div><button type="submit" class="ix-button ix-button-block ix-button-primary ix-button-lg"><span> 登录 </span><div aria-hidden="true" class="ix-wave"></div></button></div></form></div></div><div class="clear"></div><div class="login-panel__footer"><div class="footer-title-container mb-4"><span class="footer-title"> 其他登录方式 </span></div><div class="auth-methods flex justify-between"><div><!----></div><div class="hide"><img src="https://lxr.sztu.edu.cn/portal/icon/auth_server/auth_httpsoauth2_https_oauth2_bill.svg" draggable="false" class="server-icon"></div><ul class="other-login-container text-center one_or_two"><li class="server-container inline-block"><span class="ix-overlay-target" style=""><div><div class="other-login-server"><img src="https://lxr.sztu.edu.cn/portal/icon/auth_server/auth_qywechat_https.svg" draggable="false" class="server-icon"></div><div class="server-name"> 企微认证 </div></div><!----></span></li><li class="server-container inline-block"><span class="ix-overlay-target" style=""><div><div class="other-login-server"><img src="https://lxr.sztu.edu.cn/portal/icon/auth_server/auth_psw_default.svg" draggable="false" class="server-icon"></div><div class="server-name"> 本地密码认证 </div></div><!----></span></li></ul><div><!----></div></div></div></div><!----></div><!----></div><!----><!----><!----><!----></div><!----></div><div class="ps__rail-x" style="left: 0px; bottom: 0px;"><div class="ps__thumb-x" tabindex="0" style="left: 0px; width: 0px;"></div></div><div class="ps__rail-y" style="top: 0px; right: 0px;"><div class="ps__thumb-y" tabindex="0" style="top: 0px; height: 0px;"></div></div></div><div data-v-36479788="" data-v-449f0341="" class="operation-bar-wrapper theme-operation-bar-wrapper flex fixed justify-between" style="display: none;"><div data-v-36479788="" class="flex items-center border-top-secondary"><!----><!----><!----></div><div data-v-36479788="" class="opt-list-wrapper flex-1 flex items-center justify-end"><!----><!----><div data-v-36479788="" class="opt-list-item-wrappper theme-opt-list-item-wrappper cursor-pointer relative mr-2 last:mr-0"><i data-v-36479788="" class="iconfont opt-icon theme-opt-icon icontoolbar-hold-all"></i><span data-v-36479788="" class="opt-title theme-opt-title">诊断修复</span><!----></div><div data-v-36479788="" class="opt-list-item-wrappper theme-opt-list-item-wrappper cursor-pointer relative mr-2 last:mr-0"><i data-v-36479788="" class="iconfont opt-icon theme-opt-icon icontoolbar-rizhishouji"></i><span data-v-36479788="" class="opt-title theme-opt-title">日志搜集</span><!----></div><div data-v-36479788="" class="opt-list-item-wrappper theme-opt-list-item-wrappper cursor-pointer relative mr-2 last:mr-0"><i data-v-36479788="" class="iconfont opt-icon theme-opt-icon icontoolbar-gengduo"></i><span data-v-36479788="" class="opt-title theme-opt-title">更多操作</span><ul data-v-36479788="" class="opt-more-wrapper absolute"><li data-v-36479788="" class=""><i data-v-36479788="" class="iconfont opt-icon theme-opt-icon pr-1 icon-logout"></i><span data-v-36479788="" class="opt-title theme-opt-title">完全退出客户端</span></li></ul></div></div><div data-v-36479788="" class="collapse-icon theme-collapse-icon w-8 h-8 text-center align-middle cursor-pointer expand"><i data-v-36479788="" class="iconfont leading-8 icon-collapse-guide"></i></div><div data-v-7b5b2120="" data-v-36479788="" class="exitModalConfig"><!----></div></div></div></div></div><!----><div data-v-b686d140="" data-v-4405a26b="" class="workspace-guide-modal" data-v-51087fcc="" style="display: none;"><div data-v-b686d140="" container="[object HTMLDivElement]"><!----></div></div><!----><!----><!----><!----><!----><!----><div data-v-7b80ff0d="" data-v-4405a26b="" data-v-51087fcc=""><!----></div></div><div data-v-51087fcc="" class="ix-notification-provider"><!----></div><div data-v-51087fcc="" class="ix-message-provider"><!----></div><div data-v-51087fcc="" class="ix-modal-provider"></div></div></div>
+        
+      <script nomodule="">!function () {
+  var e = document,
+    t = e.createElement("script");
+  if (!("noModule" in t) && "onbeforeload" in t) {
+    var n = !1;
+    e.addEventListener("beforeload", function (e) {
+      if (e.target === t) n = !0;else if (!e.target.hasAttribute("nomodule") || !n) return;
+      e.preventDefault();
+    }, !0), t.type = "module", t.src = ".", e.head.appendChild(t), t.remove();
+  }
+}();</script>
+      <script nomodule="" id="vite-legacy-polyfill" src="./assets/polyfills-legacy.d2a8380f.js"></script>
+      <script nomodule="" id="vite-legacy-entry" data-src="./assets/index-legacy.114f2f5d.js">System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'));</script>
+    
+
+</body></html>

@@ -1,0 +1,40 @@
+# =====================================================================
+# 校园消息检索 · 忽略清单
+# =====================================================================
+# 目的：说明哪些是"生成的"、哪些是"要提交的"。
+# 这个项目当前不是 git 仓库，但清单本身也是一份交付说明。
+# =====================================================================
+
+# ---- 前端 ----
+# node_modules（npm install 可重建）
+frontend/node_modules/
+# 构建产物（npm run build 可重建）
+frontend/dist/
+frontend/.vite/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ---- 运行时数据（不提交：含浏览器 profile 与用户自己的数据库）----
+data/
+.browser_profile/
+probe_output/*.log
+
+# ⚠️ 例外：probe_output/ 下的抓取样本是测试基线，必须保留
+!probe_output/*.html
+!probe_output/*.json
+
+# ---- 打包产物 ----
+build/
+dist/
+*.spec
+!desktop/build.spec
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

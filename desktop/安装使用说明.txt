@@ -1,0 +1,20 @@
+校园消息检索 Campus Studio · v0.3.0
+Windows x64 版 · 更新时间：2026 年 12 月 22 日
+
+启动与使用
+
+1. 可直接运行 dist\校园消息检索.exe（单文件免安装版，已内置后端、前端构建产物、RapidOCR 与 wechat-cli），或用 NSIS 基于 desktop\installer.nsi（APP_VERSION 0.3.0.0）生成安装包。
+2. 支持 Windows 10 / 11 x64。关闭窗口后软件留在系统托盘；要彻底退出，右键托盘图标选择「退出程序」。更新或卸载前请先退出。
+3. 首次启动会在空白数据目录（%LOCALAPPDATA%\campus-notice）自动生成 4 条虚构【示例】通知，便于离线试用检索、日历拖拽与小通助手。
+
+核心功能速览
+
+• 公文通同步：通过 Playwright Chromium 访问学校页面并登录；未登录时仍可用手动导入、示例浏览、离线 OCR、日历与规则助手。
+• 信息截取池：支持粘贴文字、上传图片，以及 Ctrl+Alt+C 剪贴板监听（Win+Shift+S 截图自动离线 RapidOCR 识别，Ctrl+Alt+X 撤回最近一条待分配截取）。
+• 微信消息（可选 · 只读）：在「设置 → 微信消息」开启后，需本机微信处于登录状态再点「初始化」。程序只读扫描当前进程提取各库密钥并做首页 HMAC-SHA512 校验；密钥仅存本机，不随包分发。可选启用快照避免偶发写库锁冲突（约占与微信库同等磁盘空间）。
+• 版本更新检测：默认未绑定线上仓库（DEFAULT_GITHUB_REPO 为空），可在设置页填写 GitHub 仓库 owner/repo 或配置环境变量 GITHUB_REPO。
+
+隐私与已知边界
+
+• 数据与浏览器会话保存在 %LOCALAPPDATA%\campus-notice，请勿打包或上传 data\、all_keys.json 或个人 API Key。
+• 未做数字签名，Windows 可能提示“未知发布者”；读取微信进程内存可能触发个别杀毒软件提醒；微信大版本升级后可能需维护 keyscan.py 偏移常量（已验证 4.2.0.53 / 4.2.1.52）。
