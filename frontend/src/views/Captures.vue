@@ -34,6 +34,7 @@ const wechatChatInput = ref('')
 const wechatOnlyActionable = ref(true)
 const wechatAutoAssign = ref(true)
 const wechatSyncing = ref(false)
+const wechatLastResult = ref(null)
 
 const drafts = reactive({})
 const expandedIds = reactive({})
@@ -407,6 +408,10 @@ async function syncWechatGroup() {
       only_actionable: wechatOnlyActionable.value,
       auto_assign: wechatAutoAssign.value,
     })
+    wechatLastResult.value = {
+      ...res,
+      ranAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+    }
     if (res.created_count === 0) {
       ui.info(
         res.skipped_duplicates
@@ -620,6 +625,87 @@ onBeforeUnmount(() => {
             >
               {{ wechatSyncing ? '提取同步中…' : '一键提取同步' }}
             </button>
+          </div>
+
+          <!-- 本次拉取结果明细（不随 Toast 消失，方便看清哪些进日历、哪些进待分配） -->
+          <div
+            v-if="wechatLastResult"
+            class="mt-1 rounded-2xl border border-line bg-surface-2/80 px-4 py-3 text-[12px]"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-ink">本次拉取「{{ wechatLastResult.chat }}」</span>
+                <span class="chip bg-surface-3 text-ink-2">
+                  {{ wechatLastResult.mode === 'llm' ? 'AI 智能整理' : '离线规则整理' }}
+                </span>
+                <span class="text-[11px] text-ink-3">{{ wechatLastResult.ranAt }}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  v-if="wechatLastResult.assigned_count > 0"
+                  type="button"
+                  class="chip cursor-pointer bg-cat-green-soft text-cat-green transition hover:opacity-85"
+                  @click="router.push({ name: 'calendar' })"
+                >
+                  去日历查看 →
+                </button>
+                <button
+                  v-if="wechatLastResult.assigned_count > 0"
+                  type="button"
+                  class="chip cursor-pointer bg-surface-3 text-ink-2 transition hover:text-ink"
+                  @click="captures.load('assigned')"
+                >
+                  看已分配
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg px-1.5 py-0.5 text-[11px] text-ink-3 transition hover:bg-surface-3 hover:text-ink"
+                  @click="wechatLastResult = null"
+                >
+                  收起
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+              <span class="chip bg-surface text-ink-2">扫描 {{ wechatLastResult.fetched_count }} 条</span>
+              <span class="chip bg-surface text-ink-3">过滤闲聊 {{ wechatLastResult.filtered_count }} 条</span>
+              <span class="chip bg-surface text-ink-3">跳过重复 {{ wechatLastResult.skipped_duplicates }} 条</span>
+              <span class="chip bg-accent-soft text-accent-text">待分配 +{{ wechatLastResult.pending_added_count }}</span>
+              <span class="chip bg-cat-green-soft text-cat-green">直达日历 +{{ wechatLastResult.assigned_count }}</span>
+            </div>
+
+            <div v-if="wechatLastResult.items?.length" class="mt-2.5 grid gap-1.5">
+              <div
+                v-for="it in wechatLastResult.items"
+                :key="it.id"
+                class="flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-surface/80 px-3 py-1.5"
+              >
+                <span
+                  class="chip shrink-0 text-[11px]"
+                  :class="it.status === 'assigned' ? 'bg-cat-green-soft text-cat-green' : 'bg-accent-soft text-accent-text'"
+                >
+                  {{
+                    it.status === 'assigned'
+                      ? `已入日历${it.deadline ? ' ' + it.deadline : ''}${it.due_time ? ' ' + it.due_time : ''}`
+                      : '待分配'
+                  }}
+                </span>
+                <span v-if="it.suggested_category" class="chip shrink-0 bg-surface-2 text-[11px] text-ink-3">
+                  {{ it.suggested_category }}
+                </span>
+                <span class="min-w-0 flex-1 truncate text-[12px] text-ink">
+                  {{ it.title }}
+                </span>
+              </div>
+            </div>
+            <p v-else class="mt-2 text-[11.5px] text-ink-3">
+              {{
+                wechatLastResult.skipped_duplicates > 0
+                  ? `近 ${wechatLastResult.fetched_count} 条消息无新增（其中 ${wechatLastResult.skipped_duplicates} 条已在工作台，未重复入库）。`
+                  : `近 ${wechatLastResult.fetched_count} 条消息未发现需要处理的待办通知。`
+              }}
+            </p>
           </div>
         </div>
       </SpotlightCard>
