@@ -52,3 +52,18 @@ export function getHistory(chat, limit = 20) {
 export function ingestChat(payload) {
   return client.post('/wechat/ingest', payload)
 }
+
+/** 读取多个固定群的定时拉取配置与调度状态。 */
+export function getWatchConfig() {
+  return client.get('/wechat/watch')
+}
+
+/** 保存多个固定群的定时拉取配置（间隔单位：分钟，15–1440）。 */
+export function saveWatchConfig(payload) {
+  return client.put('/wechat/watch', payload)
+}
+
+/** 立即批量拉取所有已配置的关注群。 */
+export function runWatchNow() {
+  return client.post('/wechat/watch/run')
+}

@@ -42,6 +42,8 @@ HANDOFF 坑 #8：**aTrust 会话的生命周期 = 浏览器实例的生命周期
 
 from __future__ import annotations
 
+import asyncio
+import json
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -52,6 +54,7 @@ from ..repository.source_repo import HealthStatus, source_repo
 
 # 任务 id（用于查询和移除）
 JOB_SYNC = "periodic_sync"
+JOB_WECHAT_SYNC = "periodic_wechat_sync"
 JOB_REMINDER = "deadline_reminder"
 JOB_REMINDER_BOOT = "deadline_reminder_boot"
 
@@ -69,6 +72,9 @@ class SchedulerService:
         self._last_skip_reason: str = ""
         self._run_count: int = 0
         self._skip_count: int = 0
+        self._wechat_last_run_at: str = ""
+        self._wechat_last_skip_reason: str = ""
+        self._wechat_last_result: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------
     # 生命周期
@@ -127,6 +133,20 @@ class SchedulerService:
             id=JOB_REMINDER_BOOT,
             name="启动临期提醒自检",
             max_instances=1,
+            replace_existing=True,
+        )
+        wc_interval = max(
+            15,
+            min(1440, settings_repo.get_int("wechat_auto_sync_interval_minutes", 60)),
+        )
+        self._scheduler.add_job(
+            self._wechat_tick,
+            trigger=IntervalTrigger(minutes=wc_interval),
+            id=JOB_WECHAT_SYNC,
+            name="定时拉取关注微信群",
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=300,
             replace_existing=True,
         )
         self._scheduler.start()
@@ -219,6 +239,112 @@ class SchedulerService:
             reminder_service.check_and_notify(days_ahead=1)
         except Exception as e:
             print(f"[scheduler] 提醒检查异常：{type(e).__name__}: {e}")
+
+    def _watched_groups(self) -> list[str]:
+        raw = settings_repo.get("wechat_watched_groups", "[]")
+        try:
+            arr = json.loads(raw) if raw else []
+        except (TypeError, ValueError):
+            return []
+        if not isinstance(arr, list):
+            return []
+        return [str(x).strip() for x in arr if str(x or "").strip()]
+
+    async def _wechat_tick(self) -> None:
+        """定时批量拉取关注的微信群，异常静默吸收不拖垮调度器。"""
+        self._wechat_last_run_at = datetime.now().isoformat(timespec="seconds")
+        try:
+            if not settings_repo.get_bool("wechat_auto_sync_enabled", False):
+                self._wechat_last_skip_reason = "微信定时拉取未开启"
+                return
+            groups = self._watched_groups()
+            if not groups:
+                self._wechat_last_skip_reason = "尚未添加关注群聊"
+                return
+            from ..services.wechat import ingest_watched_groups, is_ready
+
+            ready, reason = is_ready()
+            if not ready:
+                self._wechat_last_skip_reason = reason or "微信桥接未就绪"
+                return
+
+            self._wechat_last_skip_reason = ""
+            res = await asyncio.to_thread(
+                ingest_watched_groups,
+                groups,
+                limit=20,
+                only_actionable=settings_repo.get_bool("wechat_auto_sync_only_actionable", True),
+                auto_assign=settings_repo.get_bool("wechat_auto_sync_auto_assign", True),
+            )
+            self._wechat_last_result = {k: v for k, v in res.items() if k != "items"}
+            print(
+                f"[scheduler] 微信关注群定时拉取完成：{len(groups)} 个群，"
+                f"新增 {res['created_count']} 条（直达日历 {res['assigned_count']} 条）"
+            )
+        except Exception as e:
+            print(f"[scheduler] 微信定时拉取异常：{type(e).__name__}: {e}")
+            self._wechat_last_skip_reason = f"异常：{type(e).__name__}"
+
+    async def run_wechat_now(self) -> dict[str, Any]:
+        """立即批量拉取所有关注的微信群（用户手动触发）。"""
+        from ..services.wechat import ingest_watched_groups, is_ready
+
+        groups = self._watched_groups()
+        if not groups:
+            raise ValueError("尚未添加任何关注群聊，请先在设置页添加")
+        ready, reason = is_ready()
+        if not ready:
+            raise ValueError(reason or "微信读取尚未就绪")
+
+        self._wechat_last_run_at = datetime.now().isoformat(timespec="seconds")
+        self._wechat_last_skip_reason = ""
+        res = await asyncio.to_thread(
+            ingest_watched_groups,
+            groups,
+            limit=20,
+            only_actionable=settings_repo.get_bool("wechat_auto_sync_only_actionable", True),
+            auto_assign=settings_repo.get_bool("wechat_auto_sync_auto_assign", True),
+        )
+        self._wechat_last_result = {k: v for k, v in res.items() if k != "items"}
+        return res
+
+    def wechat_status(self) -> dict[str, Any]:
+        interval = max(
+            15,
+            min(1440, settings_repo.get_int("wechat_auto_sync_interval_minutes", 60)),
+        )
+        enabled = settings_repo.get_bool("wechat_auto_sync_enabled", False)
+        next_run = None
+        if enabled and self.running and self._scheduler is not None:
+            job = self._scheduler.get_job(JOB_WECHAT_SYNC)
+            if job is not None and job.next_run_time is not None:
+                next_run = job.next_run_time.isoformat(timespec="seconds")
+        return {
+            "enabled": enabled,
+            "interval_minutes": interval,
+            "groups": self._watched_groups(),
+            "only_actionable": settings_repo.get_bool("wechat_auto_sync_only_actionable", True),
+            "auto_assign": settings_repo.get_bool("wechat_auto_sync_auto_assign", True),
+            "next_run_at": next_run,
+            "last_run_at": self._wechat_last_run_at,
+            "last_skip_reason": self._wechat_last_skip_reason,
+            "last_result": self._wechat_last_result,
+        }
+
+    def update_wechat_interval(self, minutes: int) -> bool:
+        """运行时修改微信关注群定时拉取间隔。"""
+        if not self.running or self._scheduler is None:
+            return False
+        from apscheduler.triggers.interval import IntervalTrigger
+
+        try:
+            self._scheduler.reschedule_job(
+                JOB_WECHAT_SYNC,
+                trigger=IntervalTrigger(minutes=max(15, min(1440, int(minutes)))),
+            )
+            return True
+        except Exception:
+            return False
 
     # ------------------------------------------------------------------
     # 手动触发

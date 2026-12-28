@@ -49,6 +49,12 @@ DEFAULTS: dict[str, str] = {
     "wechat_enabled": "0",
     # 用真库还是用快照查询。快照更稳（微信在持续写库），代价是多占一份空间。
     "wechat_snapshot": "0",
+    # 定时批量拉取多个固定群（应用运行期间由 APScheduler 触发）
+    "wechat_auto_sync_enabled": "0",
+    "wechat_auto_sync_interval_minutes": "60",
+    "wechat_watched_groups": "[]",
+    "wechat_auto_sync_only_actionable": "1",
+    "wechat_auto_sync_auto_assign": "1",
 
     # ---- 版本更新检查 ----
     "update_repo": "",

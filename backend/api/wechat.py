@@ -81,6 +81,61 @@ def history(
 
 
 # ======================================================================
+# 定时批量拉取（多个固定群）
+# ======================================================================
+class WatchConfigRequest(BaseModel):
+    enabled: bool = False
+    interval_minutes: int = Field(default=60, ge=15, le=1440)
+    groups: list[str] = Field(default_factory=list, max_length=20)
+    only_actionable: bool = True
+    auto_assign: bool = True
+
+
+@router.get("/watch", summary="读取微信关注群定时拉取配置与状态")
+def watch_status() -> dict[str, Any]:
+    from ..scheduler.jobs import scheduler_service
+
+    return scheduler_service.wechat_status()
+
+
+@router.put("/watch", summary="保存微信关注群定时拉取配置")
+def watch_update(body: WatchConfigRequest) -> dict[str, Any]:
+    import json
+
+    from ..scheduler.jobs import scheduler_service
+
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw in body.groups:
+        name = str(raw or "").strip()[:100]
+        if name and name not in seen:
+            seen.add(name)
+            cleaned.append(name)
+
+    settings_repo.set_many({
+        "wechat_auto_sync_enabled": "1" if body.enabled else "0",
+        "wechat_auto_sync_interval_minutes": str(body.interval_minutes),
+        "wechat_watched_groups": json.dumps(cleaned, ensure_ascii=False),
+        "wechat_auto_sync_only_actionable": "1" if body.only_actionable else "0",
+        "wechat_auto_sync_auto_assign": "1" if body.auto_assign else "0",
+    })
+    scheduler_service.update_wechat_interval(body.interval_minutes)
+    return scheduler_service.wechat_status()
+
+
+@router.post("/watch/run", summary="立即批量拉取所有关注的微信群")
+async def watch_run() -> dict[str, Any]:
+    from ..scheduler.jobs import scheduler_service
+
+    try:
+        res = await scheduler_service.run_wechat_now()
+    except (wechat_service.WechatCliError, ValueError) as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    res["pending_count"] = capture_repo.count_pending()
+    return res
+
+
+# ======================================================================
 # 初始化 / 快照
 # ======================================================================
 class InitRequest(BaseModel):

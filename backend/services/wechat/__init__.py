@@ -16,7 +16,7 @@
 """
 
 from .cli import WechatCliError, is_ready, run_cli
-from .ingest import ingest_chat_to_captures
+from .ingest import ingest_chat_to_captures, ingest_watched_groups
 from .manager import wechat_manager
 from .service import (
     chat_history,
@@ -39,6 +39,7 @@ __all__ = [
     "run_cli",
     "wechat_manager",
     "ingest_chat_to_captures",
+    "ingest_watched_groups",
     "chat_history",
     "detect_db_dir",
     "list_chats",

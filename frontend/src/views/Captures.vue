@@ -35,6 +35,8 @@ const wechatOnlyActionable = ref(true)
 const wechatAutoAssign = ref(true)
 const wechatSyncing = ref(false)
 const wechatLastResult = ref(null)
+const wechatWatchGroups = ref([])
+const wechatWatchSyncing = ref(false)
 
 const drafts = reactive({})
 const expandedIds = reactive({})
@@ -386,6 +388,12 @@ async function loadWechatBridge() {
         const firstGroup = wechatChats.value.find((c) => c.is_group) || wechatChats.value[0]
         wechatChatInput.value = firstGroup.chat || ''
       }
+      try {
+        const wc = await wechatApi.getWatchConfig()
+        wechatWatchGroups.value = Array.isArray(wc?.groups) ? wc.groups : []
+      } catch {
+        wechatWatchGroups.value = []
+      }
     }
   } catch {
     wechatReady.value = false
@@ -428,6 +436,30 @@ async function syncWechatGroup() {
     ui.error(`微信同步失败：${e.message}`)
   } finally {
     wechatSyncing.value = false
+  }
+}
+
+async function syncAllWatchedGroups() {
+  wechatWatchSyncing.value = true
+  try {
+    const res = await wechatApi.runWatchNow()
+    wechatLastResult.value = {
+      ...res,
+      ranAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+    }
+    await captures.load(captures.statusFilter || 'pending')
+    if (res.created_count === 0) {
+      ui.info(`已拉取 ${res.groups?.length || 0} 个关注群，无新增待办（跳过重复 ${res.skipped_duplicates || 0} 条）`)
+    } else {
+      ui.success(
+        `已拉取 ${res.groups?.length || 0} 个关注群：新增 ${res.created_count} 条` +
+          (res.assigned_count > 0 ? `（${res.assigned_count} 条已直达日历）` : '')
+      )
+    }
+  } catch (e) {
+    ui.error(`批量拉取关注群失败：${e.message}`)
+  } finally {
+    wechatWatchSyncing.value = false
   }
 }
 
@@ -620,10 +652,20 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="btn-primary !py-1.5 !text-[12.5px]"
-              :disabled="wechatSyncing"
+              :disabled="wechatSyncing || wechatWatchSyncing"
               @click="syncWechatGroup"
             >
               {{ wechatSyncing ? '提取同步中…' : '一键提取同步' }}
+            </button>
+            <button
+              v-if="wechatWatchGroups.length"
+              type="button"
+              class="btn-ghost !py-1.5 !text-[12.5px]"
+              :disabled="wechatSyncing || wechatWatchSyncing"
+              title="立即批量拉取设置页中配置的全部关注群"
+              @click="syncAllWatchedGroups"
+            >
+              {{ wechatWatchSyncing ? '批量拉取中…' : `拉取关注群 (${wechatWatchGroups.length})` }}
             </button>
           </div>
 
@@ -673,6 +715,17 @@ onBeforeUnmount(() => {
               <span class="chip bg-surface text-ink-3">跳过重复 {{ wechatLastResult.skipped_duplicates }} 条</span>
               <span class="chip bg-accent-soft text-accent-text">待分配 +{{ wechatLastResult.pending_added_count }}</span>
               <span class="chip bg-cat-green-soft text-cat-green">直达日历 +{{ wechatLastResult.assigned_count }}</span>
+            </div>
+
+            <div v-if="wechatLastResult.group_results?.length > 1" class="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+              <span
+                v-for="gr in wechatLastResult.group_results"
+                :key="gr.chat"
+                class="chip"
+                :class="gr.ok ? 'bg-surface text-ink-2' : 'bg-urgent-soft text-urgent'"
+              >
+                {{ gr.ok ? `${gr.chat}：+${gr.created_count}（重复 ${gr.skipped_duplicates}）` : `${gr.chat}：失败` }}
+              </span>
             </div>
 
             <div v-if="wechatLastResult.items?.length" class="mt-2.5 grid gap-1.5">

@@ -7,7 +7,7 @@
  *   · 用户不改就不提交这个字段 —— 否则会把真 Key 覆盖成星号
  *   · 页面上任何地方都不回显明文 Key
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as aiApi from '@/api/ai'
 import * as sysApi from '@/api/system'
 import * as wechatApi from '@/api/wechat'
@@ -310,9 +310,119 @@ const wechatJob = ref(null)
 const wechatBusy = ref(false)
 let wechatTimer = null
 
-const wechatOn = computed(() => Boolean(values.value.wechat_enabled))
-const wechatSnapshotOn = computed(() => Boolean(values.value.wechat_snapshot))
+function isSettingOn(v) {
+  return ['1', 'true', 'yes', 'on'].includes(String(v ?? '').toLowerCase())
+}
+
+const wechatOn = computed(() => isSettingOn(values.value.wechat_enabled))
+const wechatSnapshotOn = computed(() => isSettingOn(values.value.wechat_snapshot))
 const wechatReady = computed(() => Boolean(wechatStatus.value?.ready))
+
+// 定时批量拉取（多个固定群）
+const watchEnabled = ref(false)
+const watchInterval = ref(60)
+const watchGroups = ref([])
+const watchGroupInput = ref('')
+const watchOnlyActionable = ref(true)
+const watchAutoAssign = ref(true)
+const watchMeta = ref(null)
+const watchRecentChats = ref([])
+const watchSaving = ref(false)
+const watchRunning = ref(false)
+
+async function loadWatchConfig() {
+  try {
+    const cfg = await wechatApi.getWatchConfig()
+    watchMeta.value = cfg
+    watchEnabled.value = Boolean(cfg.enabled)
+    watchInterval.value = Number(cfg.interval_minutes || 60)
+    watchGroups.value = Array.isArray(cfg.groups) ? [...cfg.groups] : []
+    watchOnlyActionable.value = cfg.only_actionable !== false
+    watchAutoAssign.value = cfg.auto_assign !== false
+  } catch {
+    watchMeta.value = null
+  }
+}
+
+async function loadWatchRecentChats() {
+  try {
+    const res = await wechatApi.listChats(12)
+    const list = Array.isArray(res?.chats) ? res.chats : []
+    watchRecentChats.value = list.filter((c) => c.is_group)
+  } catch {
+    watchRecentChats.value = []
+  }
+}
+
+function addWatchGroup(name) {
+  const target = String(name ?? watchGroupInput.value).trim()
+  if (!target) return
+  if (watchGroups.value.includes(target)) {
+    ui.info(`「${target}」已在关注列表`)
+    return
+  }
+  if (watchGroups.value.length >= 20) {
+    ui.warn('最多添加 20 个关注群')
+    return
+  }
+  watchGroups.value.push(target)
+  if (!name) watchGroupInput.value = ''
+}
+
+function removeWatchGroup(name) {
+  watchGroups.value = watchGroups.value.filter((g) => g !== name)
+}
+
+async function saveWatchConfig() {
+  const mins = Math.max(15, Math.min(1440, Number(watchInterval.value) || 60))
+  watchInterval.value = mins
+  watchSaving.value = true
+  try {
+    const res = await wechatApi.saveWatchConfig({
+      enabled: watchEnabled.value,
+      interval_minutes: mins,
+      groups: watchGroups.value,
+      only_actionable: watchOnlyActionable.value,
+      auto_assign: watchAutoAssign.value,
+    })
+    watchMeta.value = res
+    watchGroups.value = Array.isArray(res.groups) ? [...res.groups] : []
+    ui.success(
+      res.enabled
+        ? `已开启：每 ${res.interval_minutes} 分钟拉取 ${res.groups.length} 个关注群`
+        : '已保存关注群定时设置（当前关闭）'
+    )
+  } catch (e) {
+    ui.error(`保存失败：${e.message}`)
+  } finally {
+    watchSaving.value = false
+  }
+}
+
+async function runWatchAllNow() {
+  watchRunning.value = true
+  try {
+    // 先把界面上当前编辑的群列表保存生效再拉取
+    await wechatApi.saveWatchConfig({
+      enabled: watchEnabled.value,
+      interval_minutes: Math.max(15, Math.min(1440, Number(watchInterval.value) || 60)),
+      groups: watchGroups.value,
+      only_actionable: watchOnlyActionable.value,
+      auto_assign: watchAutoAssign.value,
+    })
+    const res = await wechatApi.runWatchNow()
+    await loadWatchConfig()
+    ui.success(
+      `已拉取 ${res.groups?.length || 0} 个群：新增 ${res.created_count} 条` +
+        (res.assigned_count > 0 ? `（${res.assigned_count} 条直达日历）` : '') +
+        (res.skipped_duplicates > 0 ? `，跳过重复 ${res.skipped_duplicates} 条` : '')
+    )
+  } catch (e) {
+    ui.error(`批量拉取失败：${e.message}`)
+  } finally {
+    watchRunning.value = false
+  }
+}
 const wechatRunning = computed(() => Boolean(wechatJob.value?.running))
 const wechatProgress = computed(() => {
   const p = wechatJob.value?.progress
@@ -431,6 +541,13 @@ onMounted(async () => {
   loadPrompts()
   loadDbInfo()
   refreshWechat()
+  loadWatchConfig().then(() => {
+    if (wechatReady.value) loadWatchRecentChats()
+  })
+})
+
+watch(wechatReady, (ready) => {
+  if (ready) loadWatchRecentChats()
 })
 
 onUnmounted(stopWechatPolling)
@@ -695,6 +812,158 @@ onUnmounted(stopWechatPolling)
           <div v-if="wechatStatus.has_snapshot">
             快照：{{ wechatStatus.snapshot.created_at }} ·
             {{ Math.round((wechatStatus.snapshot.bytes || 0) / 1048576) }}MB
+          </div>
+        </div>
+
+        <!-- 定时批量拉取（多个固定群） -->
+        <div class="mt-4 rounded-2xl border border-line bg-surface-2/70 px-4 py-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[13px] font-semibold text-ink">定时批量拉取（多个固定群）</h3>
+              <p class="mt-0.5 text-[11.5px] text-ink-3">
+                软件运行期间（含最小化到系统托盘）按设定间隔自动顺序拉取下方群聊，自动去重且过滤闲聊。
+              </p>
+            </div>
+            <div class="flex gap-0.5 rounded-xl bg-surface p-1">
+              <button
+                type="button"
+                class="rounded-lg px-3 py-1 text-[12px] transition"
+                :class="watchEnabled ? 'bg-accent font-medium text-white shadow-sm' : 'text-ink-2 hover:text-ink'"
+                @click="watchEnabled = true"
+              >
+                开启
+              </button>
+              <button
+                type="button"
+                class="rounded-lg px-3 py-1 text-[12px] transition"
+                :class="!watchEnabled ? 'bg-accent font-medium text-white shadow-sm' : 'text-ink-2 hover:text-ink'"
+                @click="watchEnabled = false"
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+
+          <p v-if="wechatSnapshotOn" class="mt-2 text-[11.5px] text-soon">
+            提示：当前开启了「快照模式」，定时拉取读取的是建快照那一刻的副本；如需实时抓新消息请先点上方「关闭快照」。
+          </p>
+
+          <div class="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
+            <span class="text-ink-2">拉取间隔：</span>
+            <button
+              v-for="opt in [
+                { v: 30, label: '30 分钟' },
+                { v: 60, label: '1 小时' },
+                { v: 120, label: '2 小时' },
+                { v: 240, label: '4 小时' },
+              ]"
+              :key="opt.v"
+              type="button"
+              class="chip cursor-pointer transition"
+              :class="watchInterval === opt.v ? 'bg-accent text-white' : 'bg-surface text-ink-2 hover:bg-surface-3 hover:text-ink'"
+              @click="watchInterval = opt.v"
+            >
+              {{ opt.label }}
+            </button>
+            <input
+              v-model.number="watchInterval"
+              type="number"
+              min="15"
+              max="1440"
+              class="input-base w-20 !py-1 !text-[12px]"
+            />
+            <span class="text-[11.5px] text-ink-3">分钟（15–1440）</span>
+          </div>
+
+          <div class="mt-3">
+            <div class="mb-1.5 text-[12px] text-ink-2">
+              已关注群聊（{{ watchGroups.length }} 个）：
+            </div>
+            <div v-if="watchGroups.length" class="mb-2 flex flex-wrap gap-1.5">
+              <span
+                v-for="g in watchGroups"
+                :key="g"
+                class="chip flex items-center gap-1 bg-accent-soft text-accent-text"
+              >
+                <span>[群] {{ g }}</span>
+                <button
+                  type="button"
+                  class="ml-0.5 cursor-pointer rounded px-0.5 text-[11px] hover:bg-accent/20"
+                  :aria-label="`移除 ${g}`"
+                  @click="removeWatchGroup(g)"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            <p v-else class="mb-2 text-[11.5px] text-ink-3">
+              还没有添加关注群，可从下方最近群点选或手动输入群名添加。
+            </p>
+
+            <div class="flex flex-wrap gap-2">
+              <input
+                v-model="watchGroupInput"
+                type="text"
+                placeholder="输入群聊名称后回车添加"
+                class="input-base min-w-[200px] flex-1 !py-1.5 !text-[12px]"
+                @keyup.enter="addWatchGroup()"
+              />
+              <button type="button" class="btn-ghost !py-1.5 !text-[12px]" @click="addWatchGroup()">
+                添加群
+              </button>
+            </div>
+
+            <div v-if="watchRecentChats.length" class="mt-2 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-ink-3">快速添加：</span>
+              <button
+                v-for="c in watchRecentChats.slice(0, 8)"
+                :key="c.username || c.chat"
+                type="button"
+                class="chip cursor-pointer bg-surface text-[11px] text-ink-2 transition hover:bg-surface-3 hover:text-ink"
+                @click="addWatchGroup(c.chat)"
+              >
+                + {{ c.chat }}
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center gap-4 text-[12px] text-ink-2">
+            <label class="flex cursor-pointer items-center gap-1.5">
+              <input v-model="watchOnlyActionable" type="checkbox" class="rounded border-line-2 accent-accent" />
+              <span>仅提通知/截止事</span>
+            </label>
+            <label class="flex cursor-pointer items-center gap-1.5">
+              <input v-model="watchAutoAssign" type="checkbox" class="rounded border-line-2 accent-accent" />
+              <span>有截止日直达日历</span>
+            </label>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="btn-primary !py-1.5 !text-[12px]"
+              :disabled="watchSaving"
+              @click="saveWatchConfig"
+            >
+              {{ watchSaving ? '保存中…' : '保存定时设置' }}
+            </button>
+            <button
+              type="button"
+              class="btn-ghost !py-1.5 !text-[12px]"
+              :disabled="watchRunning || !wechatReady || !watchGroups.length"
+              @click="runWatchAllNow"
+            >
+              {{ watchRunning ? '批量拉取中…' : `立即拉取全部关注群 (${watchGroups.length})` }}
+            </button>
+          </div>
+
+          <div v-if="watchMeta" class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-ink-3">
+            <span>下次自动执行：{{ watchMeta.next_run_at ? watchMeta.next_run_at.replace('T', ' ') : '未开启' }}</span>
+            <span v-if="watchMeta.last_run_at">上次执行：{{ watchMeta.last_run_at.replace('T', ' ') }}</span>
+            <span v-if="watchMeta.last_skip_reason" class="text-soon">跳过：{{ watchMeta.last_skip_reason }}</span>
+            <span v-if="watchMeta.last_result">
+              上次汇总：扫描 {{ watchMeta.last_result.fetched_count }} 条 · 新增 {{ watchMeta.last_result.created_count }} 条（直达日历 {{ watchMeta.last_result.assigned_count }} 条）
+            </span>
           </div>
         </div>
       </section>

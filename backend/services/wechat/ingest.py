@@ -363,3 +363,82 @@ def ingest_chat_to_captures(
         "items": created,
         "failures": data.get("failures"),
     }
+
+
+def ingest_watched_groups(
+    groups: list[str],
+    *,
+    limit: int = 20,
+    only_actionable: bool = True,
+    auto_assign: bool = True,
+    also_add_to_inbox: bool = False,
+    use_llm: bool = True,
+) -> dict[str, Any]:
+    """顺序拉取多个固定微信群，单群失败不中断其他群，返回汇总结果。"""
+    cleaned_groups: list[str] = []
+    seen: set[str] = set()
+    for raw in groups:
+        name = str(raw or "").strip()
+        if name and name not in seen:
+            seen.add(name)
+            cleaned_groups.append(name)
+
+    group_results: list[dict[str, Any]] = []
+    all_items: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
+    modes: set[str] = set()
+
+    totals = {
+        "fetched_count": 0,
+        "filtered_count": 0,
+        "skipped_duplicates": 0,
+        "created_count": 0,
+        "assigned_count": 0,
+        "pending_added_count": 0,
+    }
+
+    for group in cleaned_groups:
+        try:
+            res = ingest_chat_to_captures(
+                group,
+                limit=limit,
+                only_actionable=only_actionable,
+                auto_assign=auto_assign,
+                also_add_to_inbox=also_add_to_inbox,
+                use_llm=use_llm,
+            )
+            modes.add(str(res.get("mode") or "rules"))
+            for key in totals:
+                totals[key] += int(res.get(key) or 0)
+            all_items.extend(res.get("items") or [])
+            group_results.append({
+                "chat": res.get("chat") or group,
+                "ok": True,
+                "mode": res.get("mode") or "rules",
+                "fetched_count": int(res.get("fetched_count") or 0),
+                "filtered_count": int(res.get("filtered_count") or 0),
+                "skipped_duplicates": int(res.get("skipped_duplicates") or 0),
+                "created_count": int(res.get("created_count") or 0),
+                "assigned_count": int(res.get("assigned_count") or 0),
+                "pending_added_count": int(res.get("pending_added_count") or 0),
+            })
+        except Exception as e:  # noqa: BLE001 - 单群失败继续跑其他群
+            msg = str(e)
+            errors.append({"chat": group, "error": msg})
+            group_results.append({"chat": group, "ok": False, "error": msg})
+
+    mode = "llm" if "llm" in modes else "rules"
+    summary_label = (
+        f"{len(cleaned_groups)} 个关注群"
+        if len(cleaned_groups) != 1
+        else cleaned_groups[0]
+    )
+    return {
+        "chat": summary_label,
+        "groups": cleaned_groups,
+        "mode": mode,
+        **totals,
+        "items": all_items,
+        "group_results": group_results,
+        "errors": errors,
+    }
