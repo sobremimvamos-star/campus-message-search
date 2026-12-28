@@ -35,8 +35,60 @@ const wechatOnlyActionable = ref(true)
 const wechatAutoAssign = ref(true)
 const wechatSyncing = ref(false)
 const wechatLastResult = ref(null)
+const wechatDetailTab = ref('created')
 const wechatWatchGroups = ref([])
 const wechatWatchSyncing = ref(false)
+
+function defaultPullTab(res) {
+  if (!res) return 'created'
+  if ((res.created_count || 0) > 0) return 'created'
+  if ((res.skipped_duplicates || 0) > 0) return 'skipped'
+  if ((res.filtered_count || 0) > 0) return 'filtered'
+  return 'all'
+}
+
+function selectPullTab(tab) {
+  if (wechatDetailTab.value === tab && (wechatLastResult.value?.created_count || 0) > 0) {
+    wechatDetailTab.value = 'created'
+    return
+  }
+  wechatDetailTab.value = tab
+}
+
+const pullTraceRows = computed(() => {
+  const res = wechatLastResult.value
+  if (!res) return []
+  const toCreatedRow = (it) => ({
+    key: `c-${it.id}`,
+    kind: it.status === 'assigned' ? 'assigned' : 'pending',
+    badge:
+      it.status === 'assigned'
+        ? `已入日历${it.deadline ? ' ' + it.deadline : ''}${it.due_time ? ' ' + it.due_time : ''}`
+        : '待分配',
+    tag: it.suggested_category || '',
+    text: it.title || '',
+    meta: '',
+  })
+  const toTraceRow = (it, kind, i) => ({
+    key: `${kind}-${i}`,
+    kind,
+    badge: it.reason || (kind === 'skipped' ? '已在工作台' : '已过滤'),
+    tag: it.chat && (res.groups?.length || 0) > 1 ? it.chat : '',
+    text: it.content || '(空消息)',
+    meta: it.time || '',
+  })
+
+  const created = (res.items || []).map(toCreatedRow)
+  const filtered = (res.filtered_items || []).map((x, i) => toTraceRow(x, 'filtered', i))
+  const skipped = (res.skipped_items || []).map((x, i) => toTraceRow(x, 'skipped', i))
+
+  if (wechatDetailTab.value === 'assigned') return created.filter((r) => r.kind === 'assigned')
+  if (wechatDetailTab.value === 'pending') return created.filter((r) => r.kind === 'pending')
+  if (wechatDetailTab.value === 'filtered') return filtered
+  if (wechatDetailTab.value === 'skipped') return skipped
+  if (wechatDetailTab.value === 'all') return [...created, ...skipped, ...filtered]
+  return created
+})
 
 const drafts = reactive({})
 const expandedIds = reactive({})
@@ -420,6 +472,7 @@ async function syncWechatGroup() {
       ...res,
       ranAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
     }
+    wechatDetailTab.value = defaultPullTab(res)
     if (res.created_count === 0) {
       ui.info(
         res.skipped_duplicates
@@ -447,6 +500,7 @@ async function syncAllWatchedGroups() {
       ...res,
       ranAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
     }
+    wechatDetailTab.value = defaultPullTab(res)
     await captures.load(captures.statusFilter || 'pending')
     if (res.created_count === 0) {
       ui.info(`已拉取 ${res.groups?.length || 0} 个关注群，无新增待办（跳过重复 ${res.skipped_duplicates || 0} 条）`)
@@ -710,11 +764,55 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px]">
-              <span class="chip bg-surface text-ink-2">扫描 {{ wechatLastResult.fetched_count }} 条</span>
-              <span class="chip bg-surface text-ink-3">过滤闲聊 {{ wechatLastResult.filtered_count }} 条</span>
-              <span class="chip bg-surface text-ink-3">跳过重复 {{ wechatLastResult.skipped_duplicates }} 条</span>
-              <span class="chip bg-accent-soft text-accent-text">待分配 +{{ wechatLastResult.pending_added_count }}</span>
-              <span class="chip bg-cat-green-soft text-cat-green">直达日历 +{{ wechatLastResult.assigned_count }}</span>
+              <button
+                type="button"
+                class="chip cursor-pointer transition"
+                :class="wechatDetailTab === 'all' ? 'bg-accent text-white ring-1 ring-accent' : 'bg-surface text-ink-2 hover:bg-surface-3'"
+                @click="selectPullTab('all')"
+              >
+                扫描 {{ wechatLastResult.fetched_count }} 条
+              </button>
+              <button
+                type="button"
+                class="chip cursor-pointer transition"
+                :class="wechatDetailTab === 'filtered' ? 'bg-ink text-surface ring-1 ring-ink' : 'bg-surface text-ink-3 hover:bg-surface-3'"
+                @click="selectPullTab('filtered')"
+              >
+                过滤闲聊 {{ wechatLastResult.filtered_count }} 条
+              </button>
+              <button
+                type="button"
+                class="chip cursor-pointer transition"
+                :class="wechatDetailTab === 'skipped' ? 'bg-soon-soft text-soon ring-1 ring-soon/60' : 'bg-surface text-ink-3 hover:bg-surface-3'"
+                @click="selectPullTab('skipped')"
+              >
+                跳过重复 {{ wechatLastResult.skipped_duplicates }} 条
+              </button>
+              <button
+                type="button"
+                class="chip cursor-pointer transition"
+                :class="wechatDetailTab === 'pending' ? 'bg-accent text-white ring-1 ring-accent' : 'bg-accent-soft text-accent-text hover:opacity-85'"
+                @click="selectPullTab('pending')"
+              >
+                待分配 +{{ wechatLastResult.pending_added_count }}
+              </button>
+              <button
+                type="button"
+                class="chip cursor-pointer transition"
+                :class="wechatDetailTab === 'assigned' ? 'bg-cat-green text-white ring-1 ring-cat-green' : 'bg-cat-green-soft text-cat-green hover:opacity-85'"
+                @click="selectPullTab('assigned')"
+              >
+                直达日历 +{{ wechatLastResult.assigned_count }}
+              </button>
+              <button
+                v-if="wechatDetailTab !== 'created' && (wechatLastResult.created_count || 0) > 0"
+                type="button"
+                class="ml-1 cursor-pointer text-[11px] text-ink-3 underline-offset-2 hover:text-ink hover:underline"
+                @click="wechatDetailTab = 'created'"
+              >
+                回到新增
+              </button>
+              <span v-else class="ml-1 text-[11px] text-ink-3">点击标签查看对应明细</span>
             </div>
 
             <div v-if="wechatLastResult.group_results?.length > 1" class="mt-2 flex flex-wrap gap-1.5 text-[11px]">
@@ -728,36 +826,39 @@ onBeforeUnmount(() => {
               </span>
             </div>
 
-            <div v-if="wechatLastResult.items?.length" class="mt-2.5 grid gap-1.5">
+            <div v-if="pullTraceRows.length" class="mt-2.5 grid max-h-60 gap-1.5 overflow-y-auto pr-0.5">
               <div
-                v-for="it in wechatLastResult.items"
-                :key="it.id"
+                v-for="row in pullTraceRows"
+                :key="row.key"
                 class="flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-surface/80 px-3 py-1.5"
               >
                 <span
                   class="chip shrink-0 text-[11px]"
-                  :class="it.status === 'assigned' ? 'bg-cat-green-soft text-cat-green' : 'bg-accent-soft text-accent-text'"
+                  :class="
+                    row.kind === 'assigned'
+                      ? 'bg-cat-green-soft text-cat-green'
+                      : row.kind === 'pending'
+                        ? 'bg-accent-soft text-accent-text'
+                        : row.kind === 'skipped'
+                          ? 'bg-soon-soft text-soon'
+                          : 'bg-surface-2 text-ink-3'
+                  "
                 >
-                  {{
-                    it.status === 'assigned'
-                      ? `已入日历${it.deadline ? ' ' + it.deadline : ''}${it.due_time ? ' ' + it.due_time : ''}`
-                      : '待分配'
-                  }}
+                  {{ row.badge }}
                 </span>
-                <span v-if="it.suggested_category" class="chip shrink-0 bg-surface-2 text-[11px] text-ink-3">
-                  {{ it.suggested_category }}
+                <span v-if="row.tag" class="chip shrink-0 bg-surface-2 text-[11px] text-ink-3">
+                  {{ row.tag }}
+                </span>
+                <span v-if="row.meta" class="shrink-0 text-[10.5px] text-ink-3">
+                  {{ row.meta }}
                 </span>
                 <span class="min-w-0 flex-1 truncate text-[12px] text-ink">
-                  {{ it.title }}
+                  {{ row.text }}
                 </span>
               </div>
             </div>
             <p v-else class="mt-2 text-[11.5px] text-ink-3">
-              {{
-                wechatLastResult.skipped_duplicates > 0
-                  ? `近 ${wechatLastResult.fetched_count} 条消息无新增（其中 ${wechatLastResult.skipped_duplicates} 条已在工作台，未重复入库）。`
-                  : `近 ${wechatLastResult.fetched_count} 条消息未发现需要处理的待办通知。`
-              }}
+              当前分类下没有消息。
             </p>
           </div>
         </div>

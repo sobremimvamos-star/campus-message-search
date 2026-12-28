@@ -276,7 +276,9 @@ class SchedulerService:
                 only_actionable=settings_repo.get_bool("wechat_auto_sync_only_actionable", True),
                 auto_assign=settings_repo.get_bool("wechat_auto_sync_auto_assign", True),
             )
-            self._wechat_last_result = {k: v for k, v in res.items() if k != "items"}
+            self._wechat_last_result = {
+                k: v for k, v in res.items() if k not in ("items", "filtered_items", "skipped_items")
+            }
             print(
                 f"[scheduler] 微信关注群定时拉取完成：{len(groups)} 个群，"
                 f"新增 {res['created_count']} 条（直达日历 {res['assigned_count']} 条）"
@@ -305,7 +307,9 @@ class SchedulerService:
             only_actionable=settings_repo.get_bool("wechat_auto_sync_only_actionable", True),
             auto_assign=settings_repo.get_bool("wechat_auto_sync_auto_assign", True),
         )
-        self._wechat_last_result = {k: v for k, v in res.items() if k != "items"}
+        self._wechat_last_result = {
+            k: v for k, v in res.items() if k not in ("items", "filtered_items", "skipped_items")
+        }
         return res
 
     def wechat_status(self) -> dict[str, Any]:

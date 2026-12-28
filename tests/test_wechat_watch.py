@@ -77,3 +77,44 @@ def test_scheduler_wechat_tick_skips_when_disabled_or_unready(tmp_path, monkeypa
         assert "未初始化" in sched.wechat_status()["last_skip_reason"]
     finally:
         database.close_connection()
+
+
+def test_ingest_filters_sysmsg_xml_and_skips_at_all_title(tmp_path, monkeypatch):
+    from backend.services.capture_service import _derive_task_fields
+
+    fields = _derive_task_fields("@所有人\n关于延长开放奖学金申报系统的提示。")
+    assert fields["title"] == "关于延长开放奖学金申报系统的提示"
+
+    monkeypatch.setattr(database.settings, "db_path", tmp_path / "t3.db")
+    database.close_connection()
+    database.init_db()
+    try:
+        msgs = [
+            {
+                "time": "2026-12-28 22:17",
+                "sender": "",
+                "content": '[系统] <?xml version="1.0"?><sysmsg type="revokemsg"><revokemsg>撤回</revokemsg></sysmsg>',
+            },
+            {"time": "2026-12-28 23:00", "sender": "A", "content": "收到！！"},
+            {
+                "time": "2026-12-28 23:01",
+                "sender": "B",
+                "content": "@所有人\n关于12月30日提交期末报告的通知。",
+            },
+        ]
+        monkeypatch.setattr(ingest, "chat_history", lambda _c, limit=20: {"chat": "测试群", "messages": msgs})
+        res1 = ingest.ingest_chat_to_captures("测试群", use_llm=False, auto_assign=False)
+        assert res1["created_count"] == 1
+        assert res1["items"][0]["title"] == "关于12月30日提交期末报告的通知"
+        assert res1["filtered_count"] == 2
+        reasons = {x["reason"] for x in res1["filtered_items"]}
+        assert "系统/撤回消息" in reasons
+        assert "闲聊/表情" in reasons
+
+        res2 = ingest.ingest_chat_to_captures("测试群", use_llm=False, auto_assign=False)
+        assert res2["created_count"] == 0
+        assert res2["skipped_duplicates"] == 1
+        assert len(res2["skipped_items"]) == 1
+        assert res2["skipped_items"][0]["reason"] == "已在工作台"
+    finally:
+        database.close_connection()

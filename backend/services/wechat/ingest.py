@@ -41,8 +41,24 @@ _TRIVIAL_MSG_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 微信「拍一拍」系统消息常被导出为 `[链接/文件] "A" 拍了拍 "B"...`
-_PAT_SYSTEM_RE = re.compile(r'^(?:\[[^\]]+\]\s*)?"[^"]{1,40}"\s*拍了拍\s*"')
+# 微信「拍一拍」与撤回/XML 系统消息
+_PAT_SYSTEM_RE = re.compile(
+    r'^(?:\[[^\]]+\]\s*)?(?:"[^"]{1,40}"\s*拍了拍\s*"|<\?xml\b|<sysmsg\b)|type="revokemsg"',
+    re.IGNORECASE,
+)
+
+
+def _trace_entry(chat_name: str, msg: dict[str, Any], content: str, reason: str) -> dict[str, str]:
+    preview = re.sub(r"\s+", " ", (content or "").strip())
+    if len(preview) > 120:
+        preview = preview[:119] + "…"
+    return {
+        "chat": chat_name,
+        "time": str(msg.get("time") or "").strip(),
+        "sender": str(msg.get("sender") or "").strip(),
+        "content": preview or "(空消息)",
+        "reason": reason,
+    }
 
 # 去掉纯前缀标签如 `[链接/文件]` 再做关键词判断，避免标签词本身误触发
 _LEADING_TAG_RE = re.compile(r"^(?:\[[^\]]{1,12}\]\s*)+")
@@ -244,6 +260,8 @@ def ingest_chat_to_captures(
     messages = data.get("messages") or []
 
     created: list[dict[str, Any]] = []
+    filtered_items: list[dict[str, str]] = []
+    skipped_items: list[dict[str, str]] = []
     filtered_count = 0
     skipped_duplicates = 0
     assigned_count = 0
@@ -256,13 +274,17 @@ def ingest_chat_to_captures(
     for msg in messages:
         raw_content = str(msg.get("content") or "").strip()
         cleaned = _clean_text(raw_content)
-        if (
-            not cleaned
-            or len(cleaned) < 4
-            or _TRIVIAL_MSG_RE.match(cleaned)
-            or _PAT_SYSTEM_RE.match(cleaned)
-        ):
+        if not cleaned or len(cleaned) < 4:
             filtered_count += 1
+            filtered_items.append(_trace_entry(resolved_chat, msg, raw_content, "空白/过短"))
+            continue
+        if _PAT_SYSTEM_RE.search(cleaned) or _PAT_SYSTEM_RE.search(raw_content):
+            filtered_count += 1
+            filtered_items.append(_trace_entry(resolved_chat, msg, raw_content, "系统/撤回消息"))
+            continue
+        if _TRIVIAL_MSG_RE.match(cleaned):
+            filtered_count += 1
+            filtered_items.append(_trace_entry(resolved_chat, msg, raw_content, "闲聊/表情"))
             continue
 
         msg_time = str(msg.get("time") or "").strip()
@@ -273,6 +295,7 @@ def ingest_chat_to_captures(
 
         if capture_repo.has_hash(digest):
             skipped_duplicates += 1
+            skipped_items.append(_trace_entry(resolved_chat, msg, cleaned, "已在工作台"))
             continue
 
         candidates.append({"msg": msg, "cleaned": cleaned, "digest": digest})
@@ -286,7 +309,11 @@ def ingest_chat_to_captures(
     if ai_organized is not None:
         used_mode = "llm"
         used_per_src: dict[int, int] = {}
-        filtered_count += max(0, len(candidates) - len({t["source_idx"] for t in ai_organized}))
+        kept_src_indices = {int(t["source_idx"]) for t in ai_organized}
+        for idx, cand in enumerate(candidates):
+            if idx not in kept_src_indices:
+                filtered_count += 1
+                filtered_items.append(_trace_entry(resolved_chat, cand["msg"], cand["cleaned"], "AI 判定非待办"))
         for fields in ai_organized:
             src_idx = int(fields["source_idx"])
             cand = candidates[src_idx]
@@ -295,6 +322,7 @@ def ingest_chat_to_captures(
             item_hash = cand["digest"] if sub_idx == 0 else f"{cand['digest']}:{sub_idx}"
             if capture_repo.has_hash(item_hash):
                 skipped_duplicates += 1
+                skipped_items.append(_trace_entry(resolved_chat, cand["msg"], fields["title"], "已在工作台"))
                 continue
             item, assigned = _persist_task(
                 resolved_chat=resolved_chat,
@@ -318,6 +346,7 @@ def ingest_chat_to_captures(
             chunks = split_raw_text_into_chunks(cleaned)
             if not chunks:
                 filtered_count += 1
+                filtered_items.append(_trace_entry(resolved_chat, msg, cleaned, "空白/过短"))
                 continue
 
             rule_tasks = [_derive_task_fields(c, today=ref_date) for c in chunks]
@@ -326,12 +355,14 @@ def ingest_chat_to_captures(
             ]
             if not kept:
                 filtered_count += 1
+                filtered_items.append(_trace_entry(resolved_chat, msg, cleaned, "非待办通知"))
                 continue
 
             for idx, fields in enumerate(kept):
                 item_hash = digest if idx == 0 else f"{digest}:{idx}"
                 if idx > 0 and capture_repo.has_hash(item_hash):
                     skipped_duplicates += 1
+                    skipped_items.append(_trace_entry(resolved_chat, msg, fields["title"], "已在工作台"))
                     continue
                 item, assigned = _persist_task(
                     resolved_chat=resolved_chat,
@@ -361,6 +392,8 @@ def ingest_chat_to_captures(
         "assigned_count": assigned_count,
         "pending_added_count": len(pending_created),
         "items": created,
+        "filtered_items": filtered_items,
+        "skipped_items": skipped_items,
         "failures": data.get("failures"),
     }
 
@@ -385,6 +418,8 @@ def ingest_watched_groups(
 
     group_results: list[dict[str, Any]] = []
     all_items: list[dict[str, Any]] = []
+    all_filtered: list[dict[str, str]] = []
+    all_skipped: list[dict[str, str]] = []
     errors: list[dict[str, str]] = []
     modes: set[str] = set()
 
@@ -411,6 +446,8 @@ def ingest_watched_groups(
             for key in totals:
                 totals[key] += int(res.get(key) or 0)
             all_items.extend(res.get("items") or [])
+            all_filtered.extend(res.get("filtered_items") or [])
+            all_skipped.extend(res.get("skipped_items") or [])
             group_results.append({
                 "chat": res.get("chat") or group,
                 "ok": True,
@@ -439,6 +476,8 @@ def ingest_watched_groups(
         "mode": mode,
         **totals,
         "items": all_items,
+        "filtered_items": all_filtered,
+        "skipped_items": all_skipped,
         "group_results": group_results,
         "errors": errors,
     }

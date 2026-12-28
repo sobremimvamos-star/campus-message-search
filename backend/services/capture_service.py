@@ -191,10 +191,29 @@ def _extract_relative_cn_date(text: str, today: date) -> date | None:
     return None
 
 
+_MENTION_ONLY_RE = re.compile(
+    r"^(?:@(?:所有人|全体成员|all)\s*[,，:：!！。、]*)+$",
+    re.IGNORECASE,
+)
+_MENTION_PREFIX_RE = re.compile(
+    r"^(?:@(?:所有人|全体成员|all)\s*[,，:：!！。、]*)+",
+    re.IGNORECASE,
+)
+
+
 def _derive_task_fields(chunk: str, *, today: date | None = None) -> dict[str, Any]:
     ref_today = today or date.today()
     lines = [l.strip() for l in chunk.splitlines() if l.strip()]
-    first = lines[0] if lines else chunk.strip()
+    first = ""
+    for line in lines:
+        if _MENTION_ONLY_RE.match(line):
+            continue
+        cleaned_line = _MENTION_PREFIX_RE.sub("", line).strip()
+        if cleaned_line:
+            first = cleaned_line
+            break
+    if not first:
+        first = lines[0] if lines else chunk.strip()
     title = re.split(r"[。！？!?；;]", first, maxsplit=1)[0].strip() or first
     if len(title) > 48:
         title = title[:47] + "…"
