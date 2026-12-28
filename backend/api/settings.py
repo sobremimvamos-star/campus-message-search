@@ -49,6 +49,7 @@ class SettingsUpdate(BaseModel):
     theme: str | None = None
     default_sort: str | None = None
     page_size: int | None = Field(None, ge=5, le=100)
+    onboarding_done: bool | None = None
 
     # 微信消息（可选数据源）
     wechat_enabled: bool | None = None
@@ -64,6 +65,8 @@ def get_settings() -> dict[str, Any]:
     """读取全部设置。API Key 返回掩码。"""
     data = settings_repo.all(redact_secrets=True)
     data["db_path"] = str(database.settings.db_path)
+    data["data_dir"] = str(database.settings.data_dir)
+    data["wechat_state_dir"] = str(database.settings.wechat_state_dir)
     data["db_size_bytes"] = database.db_size_bytes()
     return data
 

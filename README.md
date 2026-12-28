@@ -9,10 +9,10 @@
 ## 直接下载使用（普通用户 · Windows x64）
 
 1. 前往 [Releases](https://github.com/sobremimvamos-star/campus-message-search/releases) 页面下载单文件免安装版 `CampusStudio-v0.3.0-Portable-Windows-x64.exe`。
-2. 双击即可启动（**无需安装 Python 或 Node.js**），首次启动会在空白数据目录自动生成 4 条虚构【示例】通知。
+2. 双击即可启动（**无需安装 Python 或 Node.js**），首次启动会弹出 4 步「新手使用引导」，并在空白数据目录自动生成 4 条虚构【示例】通知。
 3. **可选依赖**：如需自动同步学校公文通网页，请另行安装 Playwright Chromium（`python -m playwright install chromium`）；离线截图 OCR、手动导入、日历拖拽、规则助手与本机微信读取均不依赖浏览器。
 4. **隐私与运行边界**：
-   - 所有数据库、截图、会话与微信状态仅保存在 `%LOCALAPPDATA%\campus-notice`（开发版在 `data/`），绝不随包分发密钥，也不上传云端；
+   - 所有数据库、截图、会话与微信状态/快照默认优先保存在 `D:\campus-notice`（不占 C 盘空间；无可用 D 盘或通过 `CAMPUS_DATA_DIR` 自定义时回退 `%LOCALAPPDATA%\campus-notice`；开发版在 `data/`），绝不随包分发密钥，也不上传云端；
    - 未配置代码数字签名，Windows 或杀毒软件首次运行可能会提示未知发布者/内存读取提醒；
    - 已默认绑定 `sobremimvamos-star/campus-message-search` 用于检查 GitHub Releases 新版本（可在「设置」页关闭或更换仓库）。
 
@@ -56,7 +56,7 @@ python run_backend.py
 ### 4. 测试与打包
 
 ```bash
-# 运行离线测试（693 个测试用例）
+# 运行离线测试（696 个测试用例）
 python -m pytest -q
 
 # 构建 Windows 单文件 exe（产物在 dist/校园消息检索.exe）

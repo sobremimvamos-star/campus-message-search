@@ -5,6 +5,7 @@ import AmbientCanvas from '@/components/AmbientCanvas.vue'
 import AssistantDock from '@/components/AssistantDock.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import NoticeDetail from '@/components/NoticeDetail.vue'
+import OnboardingModal from '@/components/OnboardingModal.vue'
 import TopBar from '@/components/TopBar.vue'
 import ToastHost from '@/components/ToastHost.vue'
 import { getCalendarReminders } from '@/api/calendar'
@@ -21,8 +22,29 @@ const settings = useSettingsStore()
 const ui = useUiStore()
 
 const paletteOpen = ref(false)
+const onboardingOpen = ref(false)
 const activeSection = computed(() => String(route.name || 'inbox'))
 const isLoginPage = computed(() => route.name === 'login')
+
+async function initOnboarding() {
+  await settings.load()
+  const raw = String(settings.values.onboarding_done ?? '0').toLowerCase()
+  if (!['1', 'true', 'yes', 'on'].includes(raw) && !settings.error) {
+    onboardingOpen.value = true
+  }
+}
+
+async function finishOnboarding() {
+  onboardingOpen.value = false
+  await settings.save({ onboarding_done: true })
+}
+
+async function finishAndGoSettings() {
+  onboardingOpen.value = false
+  system.dismissLoginGate()
+  await settings.save({ onboarding_done: true })
+  router.push({ name: 'settings' })
+}
 
 // 只有停留在需要校网的收件箱且未手动跳过时才自动去登录页；
 // 在「信息截取池」「日历」等离线可用页面不强行跳走！
@@ -82,6 +104,7 @@ async function checkUpcomingReminders() {
 onMounted(() => {
   settings.applyTheme(settings.theme)
   stopThemeWatch = settings.watchSystemTheme()
+  initOnboarding()
   system.startPolling()
   captures.startWatchingPoll()
   checkUpcomingReminders()
@@ -112,6 +135,7 @@ onBeforeUnmount(() => {
       class="relative z-20"
       :active="activeSection"
       @open-palette="paletteOpen = true"
+      @open-onboarding="onboardingOpen = true"
     />
 
     <div
@@ -154,6 +178,11 @@ onBeforeUnmount(() => {
     </main>
 
     <CommandPalette :open="paletteOpen" @close="paletteOpen = false" />
+    <OnboardingModal
+      :open="onboardingOpen"
+      @close="finishOnboarding"
+      @goto-settings="finishAndGoSettings"
+    />
     <NoticeDetail />
     <AssistantDock />
     <ToastHost />

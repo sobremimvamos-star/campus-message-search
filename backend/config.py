@@ -44,16 +44,42 @@ if _BROWSERS_DIR.is_dir():
     os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(_BROWSERS_DIR))
 
 
-def _default_data_dir() -> Path:
-    """数据目录。
+def _is_fixed_windows_drive(root: Path) -> bool:
+    """判断 Windows 盘符是否为本地固定磁盘（DRIVE_FIXED == 3），避开光驱/空读卡器。"""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
 
-    打包成 exe 后，程序目录可能不可写（如装在 Program Files），
-    因此统一放到用户目录下。
-    """
+        return ctypes.windll.kernel32.GetDriveTypeW(str(root)) == 3
+    except Exception:
+        return root.is_dir()
+
+
+def _fallback_local_data_dir() -> Path:
+    """回退到本地用户数据目录（无可用 D 盘或 D 盘不可写时）。"""
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
         return Path(base) / APP_SLUG
     return Path(os.path.expanduser("~")) / f".{APP_SLUG}"
+
+
+def _default_data_dir() -> Path:
+    """打包版默认数据目录（含数据库、截图与微信快照）。
+
+    优先级：
+        1. 环境变量 CAMPUS_DATA_DIR（显式指定或测试隔离）
+        2. Windows 下存在可写的本地固定 D 盘 → D:\\campus-notice（不占用 C 盘空间）
+        3. 回退到 %LOCALAPPDATA%\\campus-notice（或 ~/.campus-notice）
+    """
+    override = os.environ.get("CAMPUS_DATA_DIR", "").strip()
+    if override:
+        return Path(override)
+    if sys.platform == "win32":
+        d_root = Path("D:\\")
+        if d_root.is_dir() and _is_fixed_windows_drive(d_root) and os.access(str(d_root), os.W_OK):
+            return d_root / APP_SLUG
+    return _fallback_local_data_dir()
 
 
 class Settings:
@@ -90,7 +116,12 @@ class Settings:
         else:
             self.data_dir: Path = self.project_root / "data"
 
-        self.data_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            # 若目标盘（如受限权限的 D 盘）实际不可写，自动回退到本地用户目录
+            self.data_dir = _fallback_local_data_dir()
+            self.data_dir.mkdir(parents=True, exist_ok=True)
 
         self.db_path: Path = self.data_dir / "campus.db"
         self.browser_profile_dir: Path = self.data_dir / "browser_profile"

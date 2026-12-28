@@ -15,7 +15,7 @@ import { useUiStore } from '@/stores/ui'
 const props = defineProps({
   active: { type: String, default: 'inbox' },
 })
-const emit = defineEmits(['open-palette'])
+const emit = defineEmits(['open-palette', 'open-onboarding'])
 
 const router = useRouter()
 const captures = useCapturesStore()
@@ -246,6 +246,12 @@ onBeforeUnmount(() => {
             <button class="nav-item w-full" @click="go('sources')">信息源管理</button>
             <button class="nav-item w-full" @click="go('review')">人工标注评测</button>
             <div class="my-1 border-t border-line" />
+            <button
+              class="nav-item w-full"
+              @click="toolsOpen = false; emit('open-onboarding')"
+            >
+              新手使用引导
+            </button>
             <button class="nav-item w-full" @click="go('settings')">偏好与大模型设置</button>
           </div>
         </transition>

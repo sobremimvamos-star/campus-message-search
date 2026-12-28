@@ -125,3 +125,28 @@ class TestBundleDirConsistency:
         assert s.prompts_dir.parent == s.bundle_dir
         assert s.sources_dir.parent == s.bundle_dir
         assert s.frontend_dist.parent == s.bundle_dir
+
+
+class TestDefaultDataDirPolicy:
+    """打包版默认数据目录优先级：环境变量 > 固定可写 D 盘 > LOCALAPPDATA。"""
+
+    def test_env_override_wins(self, tmp_path, monkeypatch):
+        custom = tmp_path / "custom_data"
+        monkeypatch.setenv("CAMPUS_DATA_DIR", str(custom))
+        assert config_module._default_data_dir() == custom
+
+    def test_prefers_fixed_d_drive_on_windows(self, monkeypatch):
+        monkeypatch.delenv("CAMPUS_DATA_DIR", raising=False)
+        monkeypatch.setattr(sys, "platform", "win32")
+        monkeypatch.setattr(config_module, "_is_fixed_windows_drive", lambda _p: True)
+        monkeypatch.setattr(config_module.os, "access", lambda _p, _m: True)
+        monkeypatch.setattr(Path, "is_dir", lambda self: str(self) == "D:\\")
+        assert config_module._default_data_dir() == Path("D:\\") / config_module.APP_SLUG
+
+    def test_falls_back_to_localappdata_when_no_d_drive(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("CAMPUS_DATA_DIR", raising=False)
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+        monkeypatch.setattr(sys, "platform", "win32")
+        monkeypatch.setattr(config_module, "_is_fixed_windows_drive", lambda _p: False)
+        assert config_module._default_data_dir() == tmp_path / config_module.APP_SLUG
+

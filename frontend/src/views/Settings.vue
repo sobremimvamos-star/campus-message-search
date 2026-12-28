@@ -689,6 +689,9 @@ onUnmounted(stopWechatPolling)
             微信版本：{{ wechatStatus.detected_version || '未知' }}
             <span class="text-ink-3">（已验证 {{ (wechatStatus.verified_versions || []).join('、') }}）</span>
           </div>
+          <div v-if="wechatStatus.state_dir">
+            状态/快照目录：<span class="break-all text-ink-2">{{ wechatStatus.state_dir }}</span>
+          </div>
           <div v-if="wechatStatus.has_snapshot">
             快照：{{ wechatStatus.snapshot.created_at }} ·
             {{ Math.round((wechatStatus.snapshot.bytes || 0) / 1048576) }}MB

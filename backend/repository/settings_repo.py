@@ -41,6 +41,7 @@ DEFAULTS: dict[str, str] = {
     "theme": "auto",              # auto / light / dark
     "default_sort": "publish_date",
     "page_size": "20",
+    "onboarding_done": "0",       # 首次启动使用引导是否已完成
 
     # ---- 微信消息（可选数据源）----
     # 默认关闭：没初始化前打开只会得到"还没准备好"的报错。
