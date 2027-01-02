@@ -22,10 +22,13 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import json
+import threading
 
 from ...config import settings
 
 _REQUIRED_MODULES = ("Crypto", "zstandard")
+# click.testing.CliRunner 会全局替换 sys.stdout/sys.stderr，非线程安全；加锁避免并发互踩
+_CLI_LOCK = threading.RLock()
 
 
 class WechatCliError(RuntimeError):
@@ -95,7 +98,8 @@ def run_cli(args: list[str]) -> object:
     from click.testing import CliRunner
 
     argv = ["--config", str(state.cli_config_path()), *args]
-    result = CliRunner().invoke(_cli_group(), argv, catch_exceptions=True)
+    with _CLI_LOCK:
+        result = CliRunner().invoke(_cli_group(), argv, catch_exceptions=True)
 
     # click 用 SystemExit 表达正常退出，属于预期
     exc = result.exception

@@ -21,6 +21,7 @@ from .manager import wechat_manager
 from .service import (
     chat_history,
     detect_db_dir,
+    find_chats,
     list_chats,
     search_messages,
     status,
@@ -42,6 +43,7 @@ __all__ = [
     "ingest_watched_groups",
     "chat_history",
     "detect_db_dir",
+    "find_chats",
     "list_chats",
     "search_messages",
     "status",

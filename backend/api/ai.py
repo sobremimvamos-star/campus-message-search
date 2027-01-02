@@ -177,6 +177,29 @@ def test_llm(config: LLMConfig | None = None) -> dict[str, Any]:
     return client.test_connection()
 
 
+@router.post("/models", summary="获取 LLM 可用模型列表")
+def list_llm_models(config: LLMConfig | None = None) -> dict[str, Any]:
+    """调用 OpenAI 兼容接口的 GET /models，方便设置页下拉选择模型。"""
+    base_url = (
+        (config.base_url if config and config.base_url else None)
+        or settings_repo.get("llm_base_url")
+        or ""
+    )
+    api_key = (
+        (config.api_key if config and config.api_key else None)
+        or settings_repo.get("llm_api_key")
+        or ""
+    )
+    client = LLMClient(
+        base_url=base_url,
+        api_key=api_key,
+        model="",
+        timeout=min(float(settings_repo.get("llm_timeout", "60")), 20.0),
+        max_retries=1,
+    )
+    return client.list_models()
+
+
 @router.get("/prompts", summary="可用提示词版本")
 def list_prompts() -> dict[str, Any]:
     """列出 prompts/ 目录下的版本。

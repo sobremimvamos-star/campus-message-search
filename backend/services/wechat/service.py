@@ -16,9 +16,13 @@ from __future__ import annotations
 import glob
 import os
 import re
+import time
 from typing import Any
 
 from .cli import WechatCliError, is_ready, run_cli
+
+_SESSION_CACHE: dict[str, Any] = {"ts": 0.0, "rows": []}
+_SESSION_CACHE_TTL = 60.0
 
 # 单次最多返回多少条（进模型上下文的部分，与 assistant.MAX_TOOL_RESULTS 对齐）
 MAX_ROWS = 20
@@ -142,6 +146,80 @@ def list_chats(limit: int = 10) -> dict[str, Any]:
         for r in rows[:n]
     ]
     return {"count": len(chats), "chats": chats}
+
+
+def find_chats(query: str = "", limit: int = 20) -> dict[str, Any]:
+    """按关键词筛选微信群聊与联系人（输入自动补全用）。
+
+    只看最近 12 条会话会漏掉稍早的群（例如输入 "LLM" 找不到未进前几的群）；
+    这里同时查最近会话（前 50 条）与 contacts（--query），群聊优先、按 username 去重。
+    """
+    q = (query or "").strip()
+    n = max(1, min(int(limit or 20), 40))
+    if not q:
+        return list_chats(limit=min(n, MAX_ROWS))
+
+    q_lower = q.lower()
+    merged: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def _add(username: str, display: str, *, is_group: bool, time_str: str = "", last_msg: str = "") -> None:
+        uname = (username or "").strip()
+        name = (display or "").strip()
+        if not name or uname.startswith("gh_"):
+            return
+        key = uname or name
+        if key in seen:
+            return
+        seen.add(key)
+        merged.append({
+            "chat": name,
+            "username": uname,
+            "is_group": is_group,
+            "time": time_str,
+            "last_message": last_msg[:120],
+        })
+
+    # 1) 最近会话中命中的（60 秒内复用缓存，避免每敲一个字都重读 DB）
+    now = time.monotonic()
+    if now - _SESSION_CACHE["ts"] < _SESSION_CACHE_TTL and _SESSION_CACHE["rows"]:
+        sess_rows = _SESSION_CACHE["rows"]
+    else:
+        try:
+            sess_rows = run_cli(["sessions", "--limit", "50"])
+        except WechatCliError:
+            sess_rows = []
+        if isinstance(sess_rows, list):
+            _SESSION_CACHE["ts"] = now
+            _SESSION_CACHE["rows"] = sess_rows
+    if isinstance(sess_rows, list):
+        for r in sess_rows:
+            name = str(r.get("chat") or "")
+            uname = str(r.get("username") or "")
+            if q_lower in name.lower() or q_lower in uname.lower():
+                _add(
+                    uname,
+                    name,
+                    is_group=bool(r.get("is_group")) or "@chatroom" in uname,
+                    time_str=str(r.get("time") or ""),
+                    last_msg=str(r.get("last_message") or ""),
+                )
+
+    # 2) 联系人/群聊库中命中的（补齐不在最近 50 条里的群）
+    try:
+        contact_rows = run_cli(["contacts", "--query", q, "--limit", "40"])
+    except WechatCliError:
+        contact_rows = []
+    if isinstance(contact_rows, list):
+        for c in contact_rows:
+            uname = str(c.get("username") or "")
+            display = str(c.get("remark") or c.get("nick_name") or uname)
+            _add(uname, display, is_group="@chatroom" in uname)
+
+    # 群聊排前面，其次保留原有顺序
+    merged.sort(key=lambda x: 0 if x["is_group"] else 1)
+    sliced = merged[:n]
+    return {"query": q, "count": len(sliced), "chats": sliced}
 
 
 def search_messages(keyword: str, chat: str = "", limit: int = 10) -> dict[str, Any]:

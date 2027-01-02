@@ -224,3 +224,30 @@ def test_ingest_batch_llm_organizer_mode(temp_db, monkeypatch):
     tasks = calendar_repo.list_by_date("2026-12-11")
     assert len(tasks) == 1
     assert tasks[0]["title"] == "提交实验报告至学习通"
+
+
+def test_ingest_api_passes_use_llm_false_to_skip_llm(temp_db, monkeypatch):
+    monkeypatch.setattr(wechat_ingest, "chat_history", _fake_group_history)
+    called = []
+
+    def boom_llm(*args, **kwargs):
+        called.append(True)
+        raise AssertionError("use_llm=False 时不应该调用大模型")
+
+    monkeypatch.setattr(wechat_ingest, "_llm_organize_group_messages", boom_llm)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/wechat/ingest",
+        json={
+            "chat": "示例班群",
+            "limit": 20,
+            "only_actionable": True,
+            "auto_assign": False,
+            "use_llm": False,
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["mode"] == "rules"
+    assert not called

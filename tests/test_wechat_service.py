@@ -278,7 +278,68 @@ def test_render_wechat_reply_for_chats():
 
 
 def test_render_wechat_reply_for_empty():
+    from backend.services import wechat as wechat_pkg  # noqa: F401
     from backend.services.assistant import intent
 
     text = intent.render_wechat_reply(intent.parse("微信搜 不存在的词"), {"messages": []})
     assert "没在微信里找到" in text
+
+
+def test_find_chats_merges_sessions_and_contacts_groups_first(monkeypatch):
+    def fake_cli(args, **kw):
+        if args[0] == "sessions":
+            return [
+                {
+                    "chat": "LLM Application 2026 下",
+                    "username": "111@chatroom",
+                    "is_group": True,
+                    "time": "12-29 19:00",
+                    "last_message": "周三提交",
+                },
+                {
+                    "chat": "张三",
+                    "username": "wxid_abc",
+                    "is_group": False,
+                    "time": "12-29 18:00",
+                    "last_message": "llm 作业",
+                },
+            ]
+        if args[0] == "contacts":
+            return [
+                {"username": "111@chatroom", "nick_name": "LLM Application 2026 下", "remark": ""},
+                {"username": "222@chatroom", "nick_name": "LLM", "remark": ""},
+                {"username": "gh_llm_bot", "nick_name": "LLM 公众号", "remark": ""},
+                {"username": "wxid_llm_friend", "nick_name": "LLM助教", "remark": ""},
+            ]
+        return []
+
+    monkeypatch.setattr(wechat_service, "run_cli", fake_cli)
+    data = wechat_service.find_chats("llm", limit=20)
+    names = [c["chat"] for c in data["chats"]]
+    assert names == ["LLM Application 2026 下", "LLM", "LLM助教"]
+    assert data["count"] == 3
+    assert data["chats"][0]["is_group"] is True
+    assert data["chats"][1]["is_group"] is True
+    assert data["chats"][2]["is_group"] is False
+
+
+def test_api_wechat_chats_search_route(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from backend.main import app
+
+    monkeypatch.setattr(
+        wechat_pkg,
+        "find_chats",
+        lambda query="", limit=20: {
+            "query": query,
+            "count": 1,
+            "chats": [{"chat": "LLM", "username": "222@chatroom", "is_group": True}],
+        },
+    )
+    client = TestClient(app)
+    resp = client.get("/api/wechat/chats/search", params={"query": "LLM", "limit": 10})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["count"] == 1
+    assert body["chats"][0]["chat"] == "LLM"

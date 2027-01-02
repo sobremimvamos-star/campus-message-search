@@ -65,6 +65,11 @@ export function testLlm(config = null) {
   return client.post('/ai/test', config)
 }
 
+/** 拉取服务商可用模型列表（GET /models）。不传某项则回退已保存设置。 */
+export function listLlmModels(config = null) {
+  return client.post('/ai/models', config)
+}
+
 export function listPrompts() {
   return client.get('/ai/prompts')
 }

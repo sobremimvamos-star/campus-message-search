@@ -291,10 +291,143 @@ class LLMClient:
             return {
                 "ok": False,
                 "kind": e.kind.value,
-                "message": e.user_hint,
+                "message": e.kind.user_hint,
                 "detail": str(e)[:300],
                 "retryable": e.kind.retryable,
             }
+
+    # ------------------------------------------------------------------
+    def list_models(self) -> dict[str, Any]:
+        """拉取 OpenAI 兼容接口的可用模型列表（GET /models）。
+
+        若用户填的是不带 /v1 的根地址（如 https://api.siliconflow.cn）且返回 404，
+        自动再试一次 {base_url}/v1/models。
+        """
+        if not self.base_url or not self.api_key:
+            return {
+                "ok": False,
+                "kind": LLMError.AUTH.value,
+                "message": "请先填写 Base URL 和 API Key",
+                "models": [],
+            }
+
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        candidates = [(self.base_url, f"{self.base_url}/models")]
+        if not self.base_url.rstrip("/").endswith(("/v1", "/v2", "/v3", "/v4")):
+            v1_base = f"{self.base_url}/v1"
+            candidates.append((v1_base, f"{v1_base}/models"))
+
+        last_err: dict[str, Any] | None = None
+        for resolved_base, url in candidates:
+            try:
+                with httpx.Client(timeout=min(self.timeout, 20.0)) as client:
+                    resp = client.get(url, headers=headers)
+            except httpx.TimeoutException as e:
+                return {
+                    "ok": False,
+                    "kind": LLMError.TIMEOUT.value,
+                    "message": LLMError.TIMEOUT.user_hint,
+                    "detail": str(e)[:240],
+                    "models": [],
+                }
+            except httpx.HTTPError as e:
+                return {
+                    "ok": False,
+                    "kind": LLMError.NETWORK.value,
+                    "message": LLMError.NETWORK.user_hint,
+                    "detail": str(e)[:240],
+                    "models": [],
+                }
+
+            if resp.status_code == 200:
+                try:
+                    data = resp.json()
+                except ValueError as e:
+                    return {
+                        "ok": False,
+                        "kind": LLMError.SERVER.value,
+                        "message": "模型列表响应不是合法 JSON",
+                        "detail": str(e)[:200],
+                        "models": [],
+                    }
+                raw_items = (
+                    data.get("data")
+                    if isinstance(data, dict) and isinstance(data.get("data"), list)
+                    else (
+                        data.get("models")
+                        if isinstance(data, dict) and isinstance(data.get("models"), list)
+                        else (data if isinstance(data, list) else [])
+                    )
+                )
+                seen: set[str] = set()
+                models: list[str] = []
+                for item in raw_items:
+                    mid = (
+                        (item.get("id") or item.get("name"))
+                        if isinstance(item, dict)
+                        else (item if isinstance(item, str) else None)
+                    )
+                    if isinstance(mid, str) and mid.strip() and mid.strip() not in seen:
+                        clean = mid.strip()
+                        seen.add(clean)
+                        models.append(clean)
+                models.sort(key=str.lower)
+                return {
+                    "ok": True,
+                    "models": models,
+                    "count": len(models),
+                    "base_url": resolved_base,
+                    "message": f"已获取 {len(models)} 个模型" if models else "接口未返回可用模型",
+                }
+
+            if resp.status_code == 404 and len(candidates) > 1 and resolved_base == self.base_url:
+                last_err = {
+                    "ok": False,
+                    "kind": LLMError.BAD_REQUEST.value,
+                    "message": "未找到模型列表接口，请确认 Base URL（通常需带 /v1）",
+                    "detail": resp.text[:240],
+                    "models": [],
+                }
+                continue
+
+            if resp.status_code in (401, 403):
+                return {
+                    "ok": False,
+                    "kind": LLMError.AUTH.value,
+                    "message": LLMError.AUTH.user_hint,
+                    "detail": resp.text[:240],
+                    "models": [],
+                }
+            if resp.status_code == 429:
+                return {
+                    "ok": False,
+                    "kind": LLMError.RATE_LIMIT.value,
+                    "message": LLMError.RATE_LIMIT.user_hint,
+                    "detail": resp.text[:240],
+                    "models": [],
+                }
+            if resp.status_code >= 500:
+                return {
+                    "ok": False,
+                    "kind": LLMError.SERVER.value,
+                    "message": LLMError.SERVER.user_hint,
+                    "detail": resp.text[:240],
+                    "models": [],
+                }
+            return {
+                "ok": False,
+                "kind": LLMError.BAD_REQUEST.value,
+                "message": f"获取模型失败（HTTP {resp.status_code}），可手动填写模型名",
+                "detail": resp.text[:240],
+                "models": [],
+            }
+
+        return last_err or {
+            "ok": False,
+            "kind": LLMError.UNKNOWN.value,
+            "message": "获取模型失败",
+            "models": [],
+        }
 
 
 # ======================================================================

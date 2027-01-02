@@ -36,9 +36,9 @@ function onMove(e) {
     @mouseenter="inside = true"
     @mouseleave="inside = false"
   >
-    <!-- 鼠标跟随内表面聚光晕层 -->
+    <!-- 鼠标跟随内表面聚光晕层（自身裁圆角，允许卡片外溢下拉菜单） -->
     <div
-      class="pointer-events-none absolute inset-0 transition-opacity duration-300"
+      class="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] transition-opacity duration-300"
       :style="{
         opacity: inside ? 1 : 0,
         background: `radial-gradient(380px circle at ${mx}px ${my}px, var(--spotColor), transparent 72%)`,

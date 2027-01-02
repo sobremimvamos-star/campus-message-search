@@ -468,6 +468,152 @@ class TestLLMClient:
         assert result["ok"] is False
         assert "填写" in result["message"]
 
+    def test_test_connection_returns_kind_user_hint_on_bad_model(self, monkeypatch):
+        """回归测试：失败时曾因 e.user_hint 误写抛出 AttributeError 变成 500。"""
+        import httpx
+
+        class DummyResp:
+            status_code = 400
+            text = '{"code":20012,"message":"Model does not exist. Please check it carefully."}'
+
+        class DummyClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def post(self, *args, **kwargs):
+                return DummyResp()
+
+        monkeypatch.setattr(httpx, "Client", DummyClient)
+        client = LLMClient(
+            base_url="https://api.siliconflow.cn/v1",
+            api_key="sk-test",
+            model="DeepSeek-V4.1-Flash",
+            max_retries=1,
+        )
+        result = client.test_connection()
+        assert result["ok"] is False
+        assert result["kind"] == LLMError.BAD_REQUEST.value
+        assert result["message"] == LLMError.BAD_REQUEST.user_hint
+        assert "Model does not exist" in result["detail"]
+
+    def test_list_models_parses_openai_data_and_dedups(self, monkeypatch):
+        import httpx
+
+        seen_urls = []
+
+        class DummyResp:
+            status_code = 200
+            text = ""
+
+            def json(self):
+                return {
+                    "data": [
+                        {"id": "Qwen/Qwen2.5-7B-Instruct"},
+                        {"id": "deepseek-ai/DeepSeek-V3"},
+                        {"id": "Qwen/Qwen2.5-7B-Instruct"},
+                    ]
+                }
+
+        class DummyClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def get(self, url, **kwargs):
+                seen_urls.append(url)
+                return DummyResp()
+
+        monkeypatch.setattr(httpx, "Client", DummyClient)
+        client = LLMClient(base_url="https://api.siliconflow.cn/v1", api_key="sk-test", model="")
+        result = client.list_models()
+        assert result["ok"] is True
+        assert seen_urls == ["https://api.siliconflow.cn/v1/models"]
+        assert result["models"] == ["deepseek-ai/DeepSeek-V3", "Qwen/Qwen2.5-7B-Instruct"]
+        assert result["count"] == 2
+
+    def test_list_models_falls_back_to_v1_on_404(self, monkeypatch):
+        import httpx
+
+        seen_urls = []
+
+        class DummyResp:
+            def __init__(self, code, payload=None, text=""):
+                self.status_code = code
+                self._payload = payload
+                self.text = text
+
+            def json(self):
+                return self._payload
+
+        class DummyClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def get(self, url, **kwargs):
+                seen_urls.append(url)
+                if url.endswith("/v1/models"):
+                    return DummyResp(200, {"data": [{"id": "deepseek-ai/DeepSeek-V3"}]})
+                return DummyResp(404, text="not found")
+
+        monkeypatch.setattr(httpx, "Client", DummyClient)
+        client = LLMClient(base_url="https://api.siliconflow.cn", api_key="sk-test", model="")
+        result = client.list_models()
+        assert result["ok"] is True
+        assert seen_urls == [
+            "https://api.siliconflow.cn/models",
+            "https://api.siliconflow.cn/v1/models",
+        ]
+        assert result["base_url"] == "https://api.siliconflow.cn/v1"
+        assert result["models"] == ["deepseek-ai/DeepSeek-V3"]
+
+    def test_list_models_missing_key_and_auth_error(self, monkeypatch):
+        import httpx
+
+        no_key = LLMClient(base_url="https://api.siliconflow.cn/v1", api_key="", model="")
+        res_empty = no_key.list_models()
+        assert res_empty["ok"] is False
+        assert "填写" in res_empty["message"]
+
+        class DummyResp:
+            status_code = 401
+            text = "invalid api key"
+
+        class DummyClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def get(self, *args, **kwargs):
+                return DummyResp()
+
+        monkeypatch.setattr(httpx, "Client", DummyClient)
+        bad_key = LLMClient(base_url="https://api.siliconflow.cn/v1", api_key="sk-bad", model="")
+        res_401 = bad_key.list_models()
+        assert res_401["ok"] is False
+        assert res_401["message"] == LLMError.AUTH.user_hint
+
 
 # ======================================================================
 # 界面上改的设置必须真的生效

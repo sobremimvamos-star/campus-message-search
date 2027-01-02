@@ -40,6 +40,14 @@ def chats(limit: int = Query(10, ge=1, le=20)) -> dict[str, Any]:
     return _call(wechat_service.list_chats, limit)
 
 
+@router.get("/chats/search", summary="按关键词筛选微信群聊与联系人")
+def search_chats(
+    query: str = Query("", max_length=100),
+    limit: int = Query(20, ge=1, le=40),
+) -> dict[str, Any]:
+    return _call(wechat_service.find_chats, query=query, limit=limit)
+
+
 @router.get("/search", summary="搜索微信消息")
 def search(
     query: str = Query(..., min_length=1, max_length=100),
@@ -55,6 +63,7 @@ class WechatIngestRequest(BaseModel):
     only_actionable: bool = True
     auto_assign: bool = False
     also_add_to_inbox: bool = False
+    use_llm: bool = True
 
 
 @router.post("/ingest", summary="从指定微信群提取待办到待分配池或日历")
@@ -67,6 +76,7 @@ def ingest(body: WechatIngestRequest) -> dict[str, Any]:
         only_actionable=body.only_actionable,
         auto_assign=body.auto_assign,
         also_add_to_inbox=body.also_add_to_inbox,
+        use_llm=body.use_llm,
     )
     res["pending_count"] = capture_repo.count_pending()
     return res

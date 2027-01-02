@@ -23,6 +23,7 @@ const ui = useUiStore()
 
 const LLM_PRESETS = [
   { name: 'DeepSeek', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  { name: '硅基流动', base_url: 'https://api.siliconflow.cn/v1', model: '' },
   { name: '通义千问', base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
   { name: '智谱 GLM', base_url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
   { name: 'Kimi', base_url: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
@@ -31,15 +32,26 @@ const LLM_PRESETS = [
 
 function applyLlmPreset(p) {
   values.value.llm_base_url = p.base_url
-  values.value.llm_model = p.model
+  if (p.model) values.value.llm_model = p.model
+  fetchedModels.value = []
+  modelsStatus.value = null
   if (p.local && !MASKED.value && !apiKeyInput.value.trim()) {
     apiKeyInput.value = 'ollama'
   }
-  ui.info(p.local ? `已填入本地 ${p.name}，可直接测试连接` : `已填入 ${p.name} 地址与模型，请粘贴 API Key`)
+  ui.info(
+    p.local
+      ? `已填入本地 ${p.name}，可直接测试连接`
+      : p.model
+        ? `已填入 ${p.name} 地址与模型，请粘贴 API Key`
+        : `已填入 ${p.name} 地址，填好 Key 后点「获取模型」选择`
+  )
 }
 
 const apiKeyInput = ref('')
 const testing = ref(false)
+const fetchingModels = ref(false)
+const fetchedModels = ref([])
+const modelsStatus = ref(null)
 const reanalyzing = ref(false)
 const testResult = ref(null)
 const preferences = ref([])
@@ -131,6 +143,37 @@ async function saveCollection() {
     system.refresh()
   } else {
     ui.error(settings.error)
+  }
+}
+
+async function fetchModels() {
+  fetchingModels.value = true
+  modelsStatus.value = null
+  try {
+    const payload = {}
+    if (values.value.llm_base_url) payload.base_url = values.value.llm_base_url.trim()
+    if (apiKeyInput.value.trim()) payload.api_key = apiKeyInput.value.trim()
+
+    const res = await aiApi.listLlmModels(Object.keys(payload).length ? payload : null)
+    modelsStatus.value = res
+    if (res.ok) {
+      fetchedModels.value = res.models || []
+      if (res.base_url && res.base_url !== values.value.llm_base_url) {
+        values.value.llm_base_url = res.base_url
+      }
+      if (!values.value.llm_model && fetchedModels.value.length) {
+        values.value.llm_model = fetchedModels.value[0]
+      }
+      ui.success(res.message || `已获取 ${fetchedModels.value.length} 个模型`)
+    } else {
+      fetchedModels.value = []
+      ui.error(res.message || '获取模型列表失败')
+    }
+  } catch (e) {
+    fetchedModels.value = []
+    modelsStatus.value = { ok: false, message: e.message }
+  } finally {
+    fetchingModels.value = false
   }
 }
 
@@ -596,10 +639,44 @@ onUnmounted(stopWechatPolling)
             <input v-model="values.llm_base_url" class="field" placeholder="https://api.example.com/v1" />
           </label>
 
-          <label class="block">
-            <span class="mb-1 block text-[12px] text-ink-2">模型名</span>
-            <input v-model="values.llm_model" class="field" placeholder="deepseek-chat" />
-          </label>
+          <div class="block">
+            <div class="mb-1 flex items-center justify-between gap-2">
+              <span class="text-[12px] text-ink-2">模型名</span>
+              <button
+                type="button"
+                class="cursor-pointer rounded-md border border-line bg-surface-2 px-2 py-0.5 text-[11px] text-ink-2 transition hover:border-accent hover:text-accent-text disabled:opacity-50"
+                :disabled="fetchingModels"
+                @click="fetchModels"
+              >
+                {{ fetchingModels ? '获取中…' : '获取模型' }}
+              </button>
+            </div>
+            <input
+              v-model="values.llm_model"
+              class="field"
+              list="llm-fetched-models"
+              placeholder="deepseek-chat"
+            />
+            <datalist id="llm-fetched-models">
+              <option v-for="m in fetchedModels" :key="m" :value="m" />
+            </datalist>
+            <select
+              v-if="fetchedModels.length"
+              class="field mt-1.5"
+              :value="fetchedModels.includes(values.llm_model) ? values.llm_model : ''"
+              @change="$event.target.value && (values.llm_model = $event.target.value)"
+            >
+              <option value="">从已获取的 {{ fetchedModels.length }} 个模型中选择…</option>
+              <option v-for="m in fetchedModels" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <span
+              v-if="modelsStatus"
+              class="mt-1 block text-[11px]"
+              :class="modelsStatus.ok ? 'text-ok' : 'text-urgent'"
+            >
+              {{ modelsStatus.ok ? '✓ ' : '✕ ' }}{{ modelsStatus.message }}
+            </span>
+          </div>
 
           <label class="block">
             <span class="mb-1 block text-[12px] text-ink-2">API Key</span>
@@ -653,6 +730,9 @@ onUnmounted(stopWechatPolling)
             {{ testResult.ok ? '✓ ' : '✕ ' }}{{ testResult.message }}
             <span v-if="testResult.elapsed_ms" class="text-ink-3">
               （{{ testResult.elapsed_ms }} ms）
+            </span>
+            <span v-if="!testResult.ok && testResult.detail" class="ml-1 text-[11px] text-ink-3">
+              {{ testResult.detail }}
             </span>
           </span>
         </div>

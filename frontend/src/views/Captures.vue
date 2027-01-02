@@ -33,11 +33,95 @@ const wechatChats = ref([])
 const wechatChatInput = ref('')
 const wechatOnlyActionable = ref(true)
 const wechatAutoAssign = ref(true)
+const wechatUseLlm = ref(
+  typeof window !== 'undefined' ? window.localStorage.getItem('wechat_use_llm') !== '0' : true
+)
+watch(wechatUseLlm, (v) => {
+  try {
+    window.localStorage.setItem('wechat_use_llm', v ? '1' : '0')
+  } catch {
+    /* ignore */
+  }
+})
 const wechatSyncing = ref(false)
 const wechatLastResult = ref(null)
 const wechatDetailTab = ref('created')
 const wechatWatchGroups = ref([])
 const wechatWatchSyncing = ref(false)
+const wechatSuggestOpen = ref(false)
+const wechatRemoteMatches = ref([])
+const wechatSearching = ref(false)
+let wechatSearchTimer = null
+let wechatSearchSeq = 0
+
+const wechatSuggestions = computed(() => {
+  const q = wechatChatInput.value.trim().toLowerCase()
+  const base = q ? wechatRemoteMatches.value : wechatChats.value
+  const out = []
+  const seen = new Set()
+  const push = (item) => {
+    const key = item.username || item.chat
+    if (!item.chat || seen.has(key)) return
+    seen.add(key)
+    out.push(item)
+  }
+  if (q) {
+    // 先瞬时筛一遍已加载会话，避免等接口时闪烁空白
+    for (const c of wechatChats.value) {
+      if ((c.chat || '').toLowerCase().includes(q)) push(c)
+    }
+  }
+  for (const c of base) {
+    if (!q || (c.chat || '').toLowerCase().includes(q) || (c.username || '').toLowerCase().includes(q)) {
+      push(c)
+    }
+  }
+  return out.sort((a, b) => Number(Boolean(b.is_group)) - Number(Boolean(a.is_group))).slice(0, 20)
+})
+
+function triggerWechatChatSearch() {
+  const q = wechatChatInput.value.trim()
+  if (wechatSearchTimer) clearTimeout(wechatSearchTimer)
+  if (!wechatReady.value || !q || wechatSyncing.value) {
+    wechatRemoteMatches.value = []
+    wechatSearching.value = false
+    return
+  }
+  const seq = ++wechatSearchSeq
+  wechatSearching.value = true
+  wechatSearchTimer = setTimeout(async () => {
+    try {
+      const res = await wechatApi.findChats(q, 20)
+      if (seq === wechatSearchSeq) {
+        wechatRemoteMatches.value = Array.isArray(res?.chats) ? res.chats : []
+      }
+    } catch {
+      if (seq === wechatSearchSeq) wechatRemoteMatches.value = []
+    } finally {
+      if (seq === wechatSearchSeq) wechatSearching.value = false
+    }
+  }, 180)
+}
+
+function onWechatInputFocus() {
+  wechatSuggestOpen.value = true
+  if (wechatChatInput.value.trim()) triggerWechatChatSearch()
+}
+
+function onWechatInputBlur() {
+  setTimeout(() => {
+    wechatSuggestOpen.value = false
+  }, 140)
+}
+
+function pickWechatChat(chatName) {
+  wechatChatInput.value = chatName
+  wechatSuggestOpen.value = false
+}
+
+watch(wechatChatInput, () => {
+  if (wechatSuggestOpen.value) triggerWechatChatSearch()
+})
 
 function defaultPullTab(res) {
   if (!res) return 'created'
@@ -455,6 +539,7 @@ async function loadWechatBridge() {
 }
 
 async function syncWechatGroup() {
+  if (wechatSyncing.value || wechatWatchSyncing.value) return
   const target = wechatChatInput.value.trim()
   if (!target) {
     ui.warn('请先选择或输入一个微信群名 / 联系人')
@@ -467,6 +552,7 @@ async function syncWechatGroup() {
       limit: 20,
       only_actionable: wechatOnlyActionable.value,
       auto_assign: wechatAutoAssign.value,
+      use_llm: wechatUseLlm.value,
     })
     wechatLastResult.value = {
       ...res,
@@ -524,6 +610,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (wechatSearchTimer) clearTimeout(wechatSearchTimer)
   captures.stopWatchingPoll()
 })
 </script>
@@ -662,7 +749,7 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 微信群直连一体化同步条 -->
-      <SpotlightCard v-if="wechatChecked && wechatReady" :interactive="false" class="rounded-[20px] px-5 py-3.5">
+      <SpotlightCard v-if="wechatChecked && wechatReady" :interactive="false" class="relative z-30 !overflow-visible rounded-[20px] px-5 py-3.5">
         <div class="flex flex-col gap-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -688,13 +775,54 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
-            <input
-              v-model="wechatChatInput"
-              type="text"
-              placeholder="输入或点选上方群名，如 示例班群"
-              class="input-base min-w-[210px] flex-1 !py-1.5 !text-[12.5px]"
-              @keyup.enter="syncWechatGroup"
-            />
+            <div class="relative min-w-[210px] flex-1">
+              <input
+                v-model="wechatChatInput"
+                type="text"
+                placeholder="输入关键词筛选群聊，如 LLM"
+                class="input-base w-full !py-1.5 !text-[12.5px]"
+                @focus="onWechatInputFocus"
+                @blur="onWechatInputBlur"
+                @keydown.esc="wechatSuggestOpen = false"
+                @keyup.enter="wechatSuggestOpen = false; syncWechatGroup()"
+              />
+              <div
+                v-if="wechatSuggestOpen && (wechatSuggestions.length || wechatSearching || wechatChatInput.trim())"
+                class="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-line-2 bg-[var(--surfaceSolid)] p-1 shadow-drawer"
+              >
+                <button
+                  v-for="c in wechatSuggestions"
+                  :key="c.username || c.chat"
+                  type="button"
+                  class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] text-ink-2 transition hover:bg-surface-2 hover:text-ink"
+                  :class="wechatChatInput === c.chat ? 'bg-accent-soft text-accent-text' : ''"
+                  @mousedown.prevent="pickWechatChat(c.chat)"
+                >
+                  <span class="flex min-w-0 items-center gap-1.5">
+                    <span
+                      class="shrink-0 rounded px-1.5 py-0.5 text-[10.5px]"
+                      :class="c.is_group ? 'bg-accent-soft text-accent-text' : 'bg-surface-3 text-ink-3'"
+                    >
+                      {{ c.is_group ? '群' : '人' }}
+                    </span>
+                    <span class="truncate">{{ c.chat }}</span>
+                  </span>
+                  <span v-if="c.time" class="shrink-0 text-[11px] text-ink-3">{{ c.time }}</span>
+                </button>
+                <div
+                  v-if="wechatSearching && !wechatSuggestions.length"
+                  class="px-2.5 py-2 text-[12px] text-ink-3"
+                >
+                  正在筛选全部群聊…
+                </div>
+                <div
+                  v-else-if="!wechatSearching && !wechatSuggestions.length && wechatChatInput.trim()"
+                  class="px-2.5 py-2 text-[12px] text-ink-3"
+                >
+                  没有找到包含「{{ wechatChatInput.trim() }}」的群聊或联系人
+                </div>
+              </div>
+            </div>
             <label class="flex cursor-pointer items-center gap-1.5 text-[12px] text-ink-2">
               <input v-model="wechatOnlyActionable" type="checkbox" class="rounded border-line-2 accent-accent" />
               <span>仅提通知/截止事</span>
@@ -703,13 +831,26 @@ onBeforeUnmount(() => {
               <input v-model="wechatAutoAssign" type="checkbox" class="rounded border-line-2 accent-accent" />
               <span>有截止日直达日历</span>
             </label>
+            <label
+              class="flex items-center gap-1.5 text-[12px]"
+              :class="wechatOnlyActionable ? 'cursor-pointer text-ink-2' : 'cursor-not-allowed text-ink-3 opacity-60'"
+              title="关闭后跳过云端大模型，直接走本地规则极速整理（<1秒）"
+            >
+              <input
+                v-model="wechatUseLlm"
+                type="checkbox"
+                class="rounded border-line-2 accent-accent"
+                :disabled="!wechatOnlyActionable"
+              />
+              <span>{{ wechatUseLlm && wechatOnlyActionable ? 'AI 梳理' : '极速规则' }}</span>
+            </label>
             <button
               type="button"
               class="btn-primary !py-1.5 !text-[12.5px]"
               :disabled="wechatSyncing || wechatWatchSyncing"
               @click="syncWechatGroup"
             >
-              {{ wechatSyncing ? '提取同步中…' : '一键提取同步' }}
+              {{ wechatSyncing ? (wechatUseLlm && wechatOnlyActionable ? 'AI 梳理中（约10–25秒）…' : '提取同步中…') : '一键提取同步' }}
             </button>
             <button
               v-if="wechatWatchGroups.length"
